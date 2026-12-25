@@ -1,0 +1,3256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dojang Score · Poomsae WT (Todos contra Todos · Top 3)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"IBM Plex Mono"', 'monospace'],
+            },
+            colors: {
+              alabaster: '#F6F5F1',
+              stonewarm: '#EFECE6',
+              paper: '#FFFFFF',
+              hairline: '#E5E2DC',
+              hairlineDark: '#D8D3C9',
+              ink: '#14181F',
+              graphite: '#1F242D',
+              muted: '#5A6270',
+              bronze: '#B07D2B',
+              bronzeHover: '#96681F',
+              bronzeSoft: '#F6EFE2',
+              crimson: '#B91C1C',
+              crimsonSoft: '#FEF2F2',
+              pine: '#15803D',
+              pineSoft: '#F0FDF4',
+              gold: '#D4AF37',
+              silver: '#C0C7D1',
+              medalBronze: '#CD7F32',
+              obsidian: '#0E1116',
+              obscard: '#161B22',
+              obsline: '#28303D',
+              obsbronze: '#D4A14B',
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #F6F5F1;
+      color: #14181F;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+    button, [data-action] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+    .tabular {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E2DC;
+      box-shadow: 0 1px 3px rgba(20, 24, 31, 0.04), 0 6px 18px rgba(20, 24, 31, 0.03);
+    }
+    .btn-press {
+      transition: transform 90ms ease, background-color 120ms ease, border-color 120ms ease, filter 120ms ease;
+    }
+    .btn-press:active {
+      transform: scale(0.97);
+      filter: brightness(0.96);
+    }
+    .modal-hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    /* Sliders táctiles del Mando de Juez (Paleta Bronce & Carbón, cero azul) */
+    input[type="range"].jpad-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #E5E2DC;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+    input[type="range"].jpad-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #B07D2B;
+      border: 3px solid #14181F;
+      box-shadow: 0 2px 8px rgba(20, 24, 31, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].jpad-range::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #B07D2B;
+      border: 3px solid #14181F;
+      box-shadow: 0 2px 8px rgba(20, 24, 31, 0.25);
+      cursor: pointer;
+    }
+
+    @keyframes flashScore {
+      0% { filter: brightness(1.25); transform: scale(1.03); }
+      100% { filter: brightness(1); transform: scale(1); }
+    }
+    .score-flash { animation: flashScore 260ms ease-out; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-ink selection:text-white">
+
+  <!-- ==================== 1. LOBBY MULTIDISPOSITIVO ==================== -->
+  <section id="screen-lobby" class="min-h-screen flex flex-col justify-between p-4 sm:p-8">
+    <div class="max-w-2xl w-full mx-auto my-auto space-y-5">
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-ink text-alabaster flex items-center justify-center shadow-md border border-bronze/40">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+            <rect x="4" y="4" width="24" height="24" rx="3" />
+            <line x1="16" y1="4" x2="16" y2="28" stroke-opacity="0.35" />
+            <line x1="4" y1="16" x2="28" y2="16" stroke-opacity="0.35" />
+            <rect x="11" y="11" width="10" height="10" rx="1.5" fill="#B07D2B" stroke="none" />
+            <rect x="14" y="14" width="4" height="4" fill="#14181F" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">Dojang Score</h1>
+          <p class="text-sm text-muted mt-0.5">Sistema Oficial de Puntuación Poomsae WT · Todos contra Todos (Top 3)</p>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-5 sm:p-7 space-y-6">
+        <!-- Paso 1: Código de Área -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="lobby-area-input" class="text-xs font-bold uppercase tracking-wider text-muted">1. Código de Área / Tatami</label>
+            <span id="lobby-url-hint" class="hidden text-[11px] font-semibold text-pine">Detectado desde enlace</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="lobby-area-input" type="text" value="" maxlength="20"
+              class="flex-1 bg-alabaster border border-hairline rounded-xl px-4 py-3 text-base sm:text-lg font-bold uppercase tracking-widest tabular text-ink focus:outline-none focus:border-ink focus:bg-paper"
+              placeholder="Código de área" />
+            <button type="button" data-action="generate-code"
+              class="btn-press px-3.5 py-3 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              Generar código
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-hairline" />
+
+        <!-- Paso 2: Rol -->
+        <div class="space-y-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted">2. Rol de este dispositivo</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" data-action="select-role" data-role="operator" id="role-btn-operator"
+              class="btn-press p-4 rounded-xl border text-left space-y-2">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-alabaster text-ink">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-ink">Mesa de Control</div>
+                <div class="text-[11px] text-muted leading-snug mt-0.5">Importar CSV, categorías, cronómetros y Ranking Top 3.</div>
+              </div>
+            </button>
+
+            <button type="button" data-action="select-role" data-role="judge" id="role-btn-judge"
+              class="btn-press p-4 rounded-xl border text-left space-y-2">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-alabaster text-ink">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-ink">Juez (J1 – J7)</div>
+                <div class="text-[11px] text-muted leading-snug mt-0.5">Mando táctil en tiempo real para tablet o móvil.</div>
+              </div>
+            </button>
+
+            <button type="button" data-action="select-role" data-role="public" id="role-btn-public"
+              class="btn-press p-4 rounded-xl border text-left space-y-2">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-alabaster text-ink">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 20h10"/><path d="M12 18v2"/></svg>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-ink">Pantalla Visual</div>
+                <div class="text-[11px] text-muted leading-snug mt-0.5">Marcador TV en vivo y Podio Top 3.</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector J1..J7 -->
+        <div id="lobby-judge-picker" class="hidden bg-alabaster border border-hairline rounded-xl p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-muted">Número de Juez</div>
+          <div id="lobby-judge-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <button type="button" data-action="enter-area"
+          class="btn-press w-full py-3.5 px-5 rounded-xl bg-ink hover:bg-graphite text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2">
+          <span id="lobby-enter-label">Abrir Mesa de Control</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+
+      <!-- Torneos / Áreas Guardadas -->
+      <div class="card rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Torneos / Áreas Guardadas</h2>
+          <span class="text-[11px] text-muted">Guardado local automático</span>
+        </div>
+        <div id="lobby-saved-list" class="divide-y divide-hairline border border-hairline rounded-xl bg-alabaster/50"></div>
+      </div>
+    </div>
+
+    <footer class="text-center text-[11px] text-muted pt-5">
+      Dojang Score · Reglamento World Taekwondo · Sincronización Multidispositivo
+    </footer>
+  </section>
+
+  <!-- ==================== 2. APP SHELL ==================== -->
+  <div id="screen-app" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header (Mesa de Control) -->
+    <header id="app-header" class="sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-hairline">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-ink text-alabaster flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+              <rect x="4" y="4" width="24" height="24" rx="3" />
+              <rect x="11" y="11" width="10" height="10" rx="1.5" fill="#B07D2B" stroke="none" />
+            </svg>
+          </div>
+          <span id="hdr-area-code" class="px-2.5 py-1 rounded-lg bg-alabaster border border-hairline tabular font-bold text-xs text-ink">AREA</span>
+          <span id="hdr-save-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pineSoft text-pine font-semibold text-[11px] border border-pine/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-pine"></span>
+            <span id="hdr-save-text">Guardado · 0 puntuaciones</span>
+          </span>
+        </div>
+
+        <!-- Pestañas de Mesa -->
+        <nav id="op-nav" class="hidden flex items-center gap-1 bg-alabaster p-1 rounded-xl border border-hairline overflow-x-auto">
+          <button type="button" data-action="op-tab" data-tab="control" id="tab-op-control" class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap">Control de Área</button>
+          <button type="button" data-action="op-tab" data-tab="categories" id="tab-op-categories" class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap">Categorías y Listas</button>
+          <button type="button" data-action="op-tab" data-tab="ranking" id="tab-op-ranking" class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap">Ranking y Podio</button>
+          <button type="button" data-action="op-tab" data-tab="history" id="tab-op-history" class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap">Historial Completo</button>
+          <button type="button" data-action="op-tab" data-tab="tv" id="tab-op-tv" class="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap">Pantalla Visual</button>
+        </nav>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" data-action="open-csv-modal" class="btn-press px-3 py-1.5 rounded-xl bg-bronze hover:bg-bronzeHover text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importar CSV
+          </button>
+
+          <div id="hdr-conn-pill" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-alabaster border border-hairline text-xs font-semibold text-ink">
+            <span id="hdr-conn-dot" class="w-2 h-2 rounded-full bg-bronze animate-pulse"></span>
+            <span id="hdr-conn-text">Conectando...</span>
+          </div>
+
+          <button type="button" id="btn-hdr-ping" data-action="test-ping" class="hidden btn-press px-2.5 py-1.5 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-xs font-semibold text-ink">
+            Probar conexión
+          </button>
+
+          <button type="button" data-action="leave-area" class="btn-press px-2.5 py-1.5 rounded-xl bg-paper hover:bg-alabaster border border-hairline text-xs font-semibold text-muted hover:text-ink">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VISTA A: MESA DE CONTROL ==================== -->
+    <main id="view-operator" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-16 space-y-5">
+
+      <!-- BARRA PERSISTENTE: SELECTOR RÁPIDO DE CATEGORÍA ACTIVA -->
+      <div class="card rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-bronzeSoft/60 border-bronze/30">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-bronze whitespace-nowrap">Categoría Activa</span>
+          <select id="sel-active-category" data-change-active-cat="1"
+            class="flex-1 min-w-[200px] max-w-md bg-paper border border-hairlineDark rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-ink focus:outline-none focus:border-ink">
+          </select>
+          <div id="hdr-cat-poomsaes-badges" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="open-qr" class="btn-press px-3 py-2 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg>
+            Compartir / QR
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA 1: CONTROL DE ÁREA -->
+      <div id="op-sub-control" class="space-y-5">
+        <!-- Estado vacío cuando no hay categorías -->
+        <div id="op-empty-state" class="hidden card rounded-2xl p-8 sm:p-12 text-center space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-alabaster border border-hairline text-bronze flex items-center justify-center mx-auto">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <div class="max-w-md mx-auto space-y-1">
+            <h2 class="text-base sm:text-lg font-extrabold text-ink">Área lista para comenzar</h2>
+            <p class="text-xs sm:text-sm text-muted">Importa el archivo CSV generado por tu ruleta de sorteo o crea una categoría manualmente para iniciar las evaluaciones.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <button type="button" data-action="open-csv-modal" class="btn-press px-5 py-2.5 rounded-xl bg-bronze hover:bg-bronzeHover text-white text-xs font-bold">
+              Importar CSV
+            </button>
+            <button type="button" data-action="op-tab" data-tab="categories" class="btn-press px-5 py-2.5 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold">
+              Crear Categoría Manualmente
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel operativo (visible cuando hay al menos 1 categoría) -->
+        <div id="op-active-workspace" class="space-y-5">
+          <!-- Barra de Configuración -->
+          <div class="card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Modalidad</span>
+                <div class="inline-flex bg-alabaster p-0.5 rounded-lg border border-hairline">
+                  <button type="button" data-action="set-cat-config" data-key="mode" data-val="recognized" id="cfg-mode-recognized" class="px-2.5 py-1 rounded-md text-xs font-semibold">Reconocido</button>
+                  <button type="button" data-action="set-cat-config" data-key="mode" data-val="freestyle" id="cfg-mode-freestyle" class="px-2.5 py-1 rounded-md text-xs font-semibold">Freestyle</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Jueces</span>
+                <div class="inline-flex bg-alabaster p-0.5 rounded-lg border border-hairline">
+                  <button type="button" data-action="set-area-config" data-key="numJudges" data-val="3" id="cfg-j-3" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular">3</button>
+                  <button type="button" data-action="set-area-config" data-key="numJudges" data-val="5" id="cfg-j-5" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular">5</button>
+                  <button type="button" data-action="set-area-config" data-key="numJudges" data-val="7" id="cfg-j-7" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular">7</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Poomsaes</span>
+                <div class="inline-flex bg-alabaster p-0.5 rounded-lg border border-hairline">
+                  <button type="button" data-action="set-cat-config" data-key="poomsaeCount" data-val="1" id="cfg-pc-1" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular">1</button>
+                  <button type="button" data-action="set-cat-config" data-key="poomsaeCount" data-val="2" id="cfg-pc-2" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular">2</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-muted">TV</span>
+                <div class="inline-flex bg-alabaster p-0.5 rounded-lg border border-hairline">
+                  <button type="button" data-action="set-tv-view" data-val="tatami" id="cfg-tv-tatami" class="px-2.5 py-1 rounded-md text-xs font-semibold">En Tatami</button>
+                  <button type="button" data-action="set-tv-view" data-val="podium" id="cfg-tv-podium" class="px-2.5 py-1 rounded-md text-xs font-semibold">Podio Top 3</button>
+                </div>
+              </div>
+
+              <button type="button" data-action="toggle-sound" class="btn-press inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-alabaster border border-hairline text-xs font-semibold text-ink">
+                <span id="lbl-sound">Timbre: Sí</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted">N.º Evento</span>
+              <input id="inp-event-num" data-input-area="eventNum" type="text" maxlength="6" placeholder="001"
+                class="w-16 bg-alabaster border border-hairline rounded-lg px-2 py-1 text-xs font-bold tabular text-ink focus:outline-none focus:border-ink" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- COLUMNA IZQUIERDA (5 cols) -->
+            <div class="lg:col-span-5 space-y-5">
+              <!-- Poomsaes de la Categoría -->
+              <div class="card rounded-2xl p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Poomsaes Asignados</h2>
+                  <div class="flex items-center gap-2">
+                    <div id="op-pnum-wrap" class="inline-flex bg-alabaster p-0.5 rounded-md border border-hairline">
+                      <button type="button" data-action="set-pnum" data-val="1" id="btn-pnum-1" class="px-2 py-0.5 rounded text-[11px] font-bold tabular">P1</button>
+                      <button type="button" data-action="set-pnum" data-val="2" id="btn-pnum-2" class="px-2 py-0.5 rounded text-[11px] font-bold tabular">P2</button>
+                    </div>
+                    <button type="button" data-action="draw-poomsae" class="btn-press px-2.5 py-1 rounded-lg bg-alabaster hover:bg-stonewarm border border-hairline text-xs font-semibold text-ink">
+                      Sortear
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-muted mb-1">Poomsae 1</label>
+                    <input id="inp-cat-p1" data-input-cat="poomsae1" type="text" list="poomsae-datalist" placeholder="Poomsae 1"
+                      class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-xs font-bold uppercase text-ink focus:outline-none focus:border-ink" />
+                  </div>
+                  <div id="wrap-cat-p2">
+                    <label class="block text-[11px] font-semibold text-muted mb-1">Poomsae 2</label>
+                    <input id="inp-cat-p2" data-input-cat="poomsae2" type="text" list="poomsae-datalist" placeholder="Poomsae 2"
+                      class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-xs font-bold uppercase text-ink focus:outline-none focus:border-ink" />
+                  </div>
+                </div>
+                <datalist id="poomsae-datalist"></datalist>
+              </div>
+
+              <!-- Cola de Competidores de la Categoría Activa -->
+              <div class="card rounded-2xl p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Cola del Tatami</h2>
+                    <p id="op-queue-progress" class="text-[11px] text-muted mt-0.5">0 / 0 evaluados</p>
+                  </div>
+                  <button type="button" data-action="next-pending" class="btn-press px-3 py-1.5 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold">
+                    Siguiente pendiente
+                  </button>
+                </div>
+
+                <form id="form-add-comp" class="grid grid-cols-12 gap-2">
+                  <input id="add-code" type="text" maxlength="4" placeholder="Sigla"
+                    class="col-span-3 bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs font-bold uppercase tabular text-ink focus:outline-none focus:border-ink" />
+                  <input id="add-name" type="text" placeholder="Nombre del competidor" required
+                    class="col-span-5 bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-ink" />
+                  <input id="add-club" type="text" placeholder="Club / Academia"
+                    class="col-span-4 bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs text-ink focus:outline-none focus:border-ink" />
+                  <button type="submit" class="col-span-12 btn-press py-2 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-xs font-bold text-ink">
+                    + Agregar competidor
+                  </button>
+                </form>
+
+                <div id="op-queue-list" class="max-h-60 overflow-y-auto divide-y divide-hairline border border-hairline rounded-xl bg-alabaster/40"></div>
+              </div>
+
+              <!-- Cronómetros y Penalizaciones -->
+              <div class="card rounded-2xl p-5 space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Cronómetros y Penalizaciones</h2>
+
+                <div class="bg-alabaster border border-hairline rounded-xl p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div id="op-exec-timer" class="text-3xl font-bold tabular tracking-tight text-ink">0:00</div>
+                    <div id="op-exec-msg" class="text-[11px] font-medium text-muted mt-0.5">Listo</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="toggle-exec-timer" id="btn-exec-toggle" class="btn-press px-3.5 py-2 rounded-xl bg-ink text-white text-xs font-bold">Iniciar</button>
+                    <button type="button" data-action="reset-exec-timer" class="btn-press px-3 py-2 rounded-xl bg-paper border border-hairline text-ink text-xs font-bold">Reiniciar</button>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-alabaster/70 border border-hairline">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-muted">Descanso 30s</span>
+                    <span id="op-rest-timer" class="text-sm font-bold tabular text-bronze">00:30</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="toggle-rest-timer" id="btn-rest-toggle" class="btn-press px-2.5 py-1 rounded-lg bg-paper border border-hairline text-xs font-semibold text-ink">Iniciar</button>
+                    <button type="button" data-action="reset-rest-timer" class="btn-press px-2.5 py-1 rounded-lg bg-paper border border-hairline text-xs font-semibold text-muted">30s</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-action="toggle-penalty" data-key="time" id="btn-pen-time" class="btn-press p-2.5 rounded-xl border text-left">
+                    <div class="text-xs font-bold">Tiempo (-0.3)</div>
+                    <div class="text-[10px] opacity-75">Fuera de límite WT</div>
+                  </button>
+                  <button type="button" data-action="toggle-penalty" data-key="boundary" id="btn-pen-boundary" class="btn-press p-2.5 rounded-xl border text-left">
+                    <div class="text-xs font-bold">Línea Límite (-0.3)</div>
+                    <div class="text-[10px] opacity-75">Ambos pies fuera</div>
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-alabaster border border-hairline">
+                  <div>
+                    <div class="text-xs font-bold text-ink">Kyeong-go</div>
+                    <div class="text-[10px] text-muted">2 = Descalificación (DSQ)</div>
+                  </div>
+                  <div class="inline-flex bg-paper p-0.5 rounded-lg border border-hairline gap-0.5">
+                    <button type="button" data-action="set-kg" data-val="0" id="btn-kg-0" class="px-2.5 py-1 rounded-md text-xs font-bold tabular">0</button>
+                    <button type="button" data-action="set-kg" data-val="1" id="btn-kg-1" class="px-2.5 py-1 rounded-md text-xs font-bold tabular">1</button>
+                    <button type="button" data-action="set-kg" data-val="2" id="btn-kg-2" class="px-2.5 py-1 rounded-md text-xs font-bold">2·DSQ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COLUMNA DERECHA (7 cols) -->
+            <div class="lg:col-span-7 space-y-5">
+              <div class="card rounded-2xl p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-hairline">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Competidor en Tatami</div>
+                    <div id="op-active-comp-title" class="text-lg font-extrabold text-ink mt-0.5">Sin competidor</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" data-action="toggle-live-tv" id="btn-live-tv" class="btn-press px-2.5 py-1 rounded-lg border text-xs font-bold">TV en vivo: Sí</button>
+                    <span id="op-submitted-pill" class="px-2.5 py-1 rounded-full bg-alabaster border border-hairline text-xs font-bold tabular text-ink">0 / 5 enviados</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="p-3.5 rounded-xl bg-alabaster border border-hairline">
+                    <div id="op-lbl-acc" class="text-[11px] font-bold uppercase tracking-wider text-muted">Exactitud</div>
+                    <div id="op-val-acc" class="text-2xl font-bold tabular text-ink mt-1">4.00</div>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-alabaster border border-hairline">
+                    <div id="op-lbl-pres" class="text-[11px] font-bold uppercase tracking-wider text-muted">Presentación</div>
+                    <div id="op-val-pres" class="text-2xl font-bold tabular text-ink mt-1">6.00</div>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-alabaster border border-hairline">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Penalización</div>
+                    <div id="op-val-pen" class="text-2xl font-bold tabular text-crimson mt-1">-0.00</div>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-ink text-white">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-obsbronze">Promedio Actual</div>
+                    <div id="op-val-final" class="text-2xl font-bold tabular mt-1">10.00</div>
+                  </div>
+                </div>
+
+                <div class="px-3.5 py-2.5 rounded-xl bg-alabaster border border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-ink" id="op-proj-text">Proyección en Ranking: —</span>
+                  <span class="text-muted tabular" id="op-p1p2-info"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button type="button" data-action="save-and-next" id="btn-save-next" class="btn-press py-2.5 px-3 rounded-xl bg-pine hover:bg-pine/90 text-white text-xs font-bold">
+                    Guardar y Siguiente
+                  </button>
+                  <button type="button" data-action="save-poomsae" id="btn-save-poomsae" class="btn-press py-2.5 px-3 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold">
+                    Guardar Puntuación
+                  </button>
+                  <button type="button" data-action="reset-round" class="btn-press py-2.5 px-3 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-ink text-xs font-bold">
+                    Limpiar notas
+                  </button>
+                </div>
+              </div>
+
+              <div class="card rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Panel de Jueces en Tiempo Real</h3>
+                  <span id="op-formula-desc" class="text-[11px] text-muted">Descarte separado MAX/MIN</span>
+                </div>
+                <div id="op-judges-matrix" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA 2: CATEGORÍAS Y LISTAS -->
+      <div id="op-sub-categories" class="hidden space-y-5">
+        <div class="card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-ink">Categorías y Listas de Competidores</h2>
+            <p class="text-xs text-muted mt-0.5">Importa el archivo CSV de tu sorteo o crea y edita categorías manualmente.</p>
+          </div>
+          <button type="button" data-action="open-csv-modal" class="btn-press px-4 py-2 rounded-xl bg-bronze hover:bg-bronzeHover text-white text-xs font-bold">
+            Importar CSV
+          </button>
+        </div>
+
+        <!-- Formulario crear categoría manual -->
+        <form id="form-add-category" class="card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-bold text-muted mb-1">Nombre de la Categoría</label>
+            <input id="new-cat-name" type="text" required placeholder="Nombre de la categoría"
+              class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-ink" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-muted mb-1">Modalidad</label>
+            <select id="new-cat-mode" class="w-full bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-ink">
+              <option value="recognized">Reconocido</option>
+              <option value="freestyle">Freestyle</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-muted mb-1">Poomsae 1</label>
+            <input id="new-cat-p1" type="text" list="poomsae-datalist" placeholder="Poomsae 1"
+              class="w-full bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs font-bold uppercase text-ink focus:outline-none focus:border-ink" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-muted mb-1">Poomsae 2 (opcional)</label>
+            <input id="new-cat-p2" type="text" list="poomsae-datalist" placeholder="Opcional"
+              class="w-full bg-alabaster border border-hairline rounded-xl px-2.5 py-2 text-xs font-bold uppercase text-ink focus:outline-none focus:border-ink" />
+          </div>
+          <button type="submit" class="sm:col-span-2 btn-press py-2 px-3 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold">
+            + Crear Categoría
+          </button>
+        </form>
+
+        <!-- Tarjetas de Categorías -->
+        <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- SUB-VISTA 3: RANKING Y PODIO -->
+      <div id="op-sub-ranking" class="hidden space-y-5">
+        <div class="card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-ink">Podio Top 3 y Clasificación General</h2>
+            <p class="text-xs text-muted mt-0.5">Desempate WT: 1.º Puntaje Final · 2.º Presentación (Reconocido) o Técnica (Freestyle) · 3.º Suma bruta con descartes</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rank-cat-filter" data-change-filter="rankCat" class="bg-alabaster border border-hairline rounded-xl px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-ink"></select>
+            <button type="button" data-action="show-podium-tv" class="btn-press px-3.5 py-2 rounded-xl bg-alabaster border border-hairline text-ink text-xs font-bold">
+              Mostrar Podio en TV
+            </button>
+            <button type="button" data-action="export-csv-active" class="btn-press px-3.5 py-2 rounded-xl bg-ink text-white text-xs font-bold">
+              Exportar Ranking CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="op-podium-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div class="card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-alabaster border-b border-hairline text-[11px] font-bold uppercase tracking-wider text-muted">
+                  <th class="py-3.5 px-4">Pos.</th>
+                  <th class="py-3.5 px-4">Competidor / Club</th>
+                  <th class="py-3.5 px-4">Categoría</th>
+                  <th class="py-3.5 px-4 text-right">P1 / P2</th>
+                  <th class="py-3.5 px-4 text-right">Exact./Téc.</th>
+                  <th class="py-3.5 px-4 text-right">Present.</th>
+                  <th class="py-3.5 px-4 text-right">Final</th>
+                  <th class="py-3.5 px-4">Desempate WT</th>
+                  <th class="py-3.5 px-4 text-right">Acta</th>
+                </tr>
+              </thead>
+              <tbody id="ranking-tbody" class="divide-y divide-hairline text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA 4: HISTORIAL COMPLETO Y RESPALDOS -->
+      <div id="op-sub-history" class="hidden space-y-5">
+        <div class="card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-ink">Historial Completo de Puntuaciones</h2>
+            <p id="hist-summary-sub" class="text-xs text-muted mt-0.5">Registro permanente con acta detallada juez por juez (J1–J7).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-action="export-csv-all" class="btn-press px-3.5 py-2 rounded-xl bg-ink text-white text-xs font-bold">
+              Exportar Acta Completa CSV
+            </button>
+            <button type="button" data-action="export-json" class="btn-press px-3.5 py-2 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-ink text-xs font-bold">
+              Descargar Respaldo JSON
+            </button>
+            <label class="btn-press px-3.5 py-2 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-ink text-xs font-bold cursor-pointer inline-flex items-center">
+              Restaurar JSON
+              <input id="inp-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button type="button" data-action="open-clear-area" class="btn-press px-3.5 py-2 rounded-xl bg-crimsonSoft hover:bg-crimson/15 border border-crimson/30 text-crimson text-xs font-bold">
+              Vaciar Área
+            </button>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-alabaster border-b border-hairline text-[11px] font-bold uppercase tracking-wider text-muted">
+                  <th class="py-3.5 px-4">Fecha / Hora</th>
+                  <th class="py-3.5 px-4">Categoría / Modalidad</th>
+                  <th class="py-3.5 px-4">Competidor / Club</th>
+                  <th class="py-3.5 px-4 text-right">P1 / P2</th>
+                  <th class="py-3.5 px-4 text-right">Final</th>
+                  <th class="py-3.5 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody" class="divide-y divide-hairline text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VISTA B: MANDO DE JUEZ (100dvh) ==================== -->
+    <main id="view-judge" class="hidden fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden">
+      <div id="judge-standalone-mount" class="w-full h-full"></div>
+    </main>
+
+    <!-- ==================== VISTA C: PANTALLA VISUAL / TV ==================== -->
+    <main id="view-public" class="hidden flex-1 w-full min-h-screen bg-obsidian text-white flex flex-col justify-between select-none">
+      <div class="bg-obsidian border-b border-white/10 px-4 sm:px-8 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-[90px]">
+          <span id="tv-event-num" class="text-xl sm:text-3xl font-extrabold tabular text-white">001</span>
+          <span id="tv-conn-dot" class="w-2.5 h-2.5 rounded-full bg-pine"></span>
+        </div>
+        <h1 id="tv-category" class="text-base sm:text-3xl font-extrabold uppercase tracking-wider text-white text-center truncate">
+          ESPERANDO CATEGORÍA
+        </h1>
+        <div class="flex items-center justify-end gap-2 min-w-[140px]">
+          <button type="button" data-action="toggle-tv-view-local" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold uppercase text-obsbronze whitespace-nowrap">
+            Cambiar Vista
+          </button>
+        </div>
+      </div>
+
+      <!-- TV VISTA 1: EN TATAMI -->
+      <div id="tv-stage-tatami" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 p-4 sm:p-6 items-stretch">
+        <div class="lg:col-span-5 flex flex-col justify-center space-y-2">
+          <div class="flex items-center justify-between px-1 text-[11px] font-bold uppercase tracking-widest text-white/55">
+            <span>Panel de Jueces</span>
+            <div class="flex items-center gap-2">
+              <span id="tv-hdr-b1" class="w-[74px] sm:w-[92px] text-center text-obsbronze">EXACT.</span>
+              <span class="w-[74px] sm:w-[92px] text-center text-white/75">PRES.</span>
+            </div>
+          </div>
+          <div id="tv-judges-matrix" class="flex flex-col gap-2"></div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div class="flex-1 rounded-3xl bg-obscard border border-obsline p-5 sm:p-7 flex flex-col justify-between gap-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="tv-turn-badge" class="px-2.5 py-0.5 rounded bg-bronze text-white text-[11px] font-extrabold uppercase tracking-wider">TURNO 0 / 0</span>
+                  <span id="tv-p-badge" class="px-2.5 py-0.5 rounded bg-white/10 text-white/80 text-[11px] font-bold uppercase tracking-wider">POOMSAE 1</span>
+                </div>
+                <div class="flex items-baseline gap-3 mt-2">
+                  <span id="tv-comp-code" class="text-4xl sm:text-6xl font-black tracking-tight text-obsbronze leading-none">---</span>
+                  <h2 id="tv-comp-name" class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">Esperando competidor</h2>
+                </div>
+                <p id="tv-comp-club" class="text-sm sm:text-lg font-medium text-white/60 mt-1"></p>
+              </div>
+              <div id="tv-pen-badge" class="hidden px-3 py-1 rounded-lg bg-crimson text-white text-xs font-extrabold tabular"></div>
+            </div>
+
+            <div class="rounded-2xl bg-obsidian/90 border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="text-center sm:text-left">
+                <div id="tv-avg-label" class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-obsbronze">PROMEDIO EN VIVO</div>
+                <div id="tv-avg-breakdown" class="text-xs sm:text-base font-bold tabular text-white/80 mt-1.5">EXACT. 4.00 | PRES. 6.00</div>
+                <div id="tv-p1p2-strip" class="hidden text-xs font-bold tabular text-obsbronze mt-1"></div>
+              </div>
+              <div id="tv-avg-value" class="text-6xl sm:text-8xl font-bold tabular text-white tracking-tight leading-none">10.00</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-obscard border border-obsline p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-widest text-obsbronze">TOP 3 ACTUAL</span>
+              <span id="tv-live-projection" class="text-xs font-bold text-white/80">Proyección: —</span>
+            </div>
+            <div id="tv-top3-mini" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TV VISTA 2: PODIO TOP 3 -->
+      <div id="tv-stage-podium" class="hidden flex-1 p-5 sm:p-8 flex flex-col justify-center space-y-6 max-w-6xl w-full mx-auto">
+        <div class="text-center space-y-1">
+          <div class="text-xs font-extrabold uppercase tracking-widest text-obsbronze">RESULTADOS OFICIALES · TODOS CONTRA TODOS</div>
+          <h2 class="text-2xl sm:text-4xl font-black text-white">PODIO TOP 3</h2>
+        </div>
+
+        <div id="tv-podium-stage" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-2"></div>
+
+        <div id="tv-rest-ranking-wrap" class="rounded-2xl bg-obscard border border-obsline overflow-hidden">
+          <div class="px-5 py-2.5 border-b border-obsline text-[11px] font-bold uppercase tracking-widest text-white/50">
+            Clasificación General (4.º en adelante)
+          </div>
+          <div id="tv-rest-ranking" class="divide-y divide-obsline"></div>
+        </div>
+      </div>
+
+      <!-- BARRA INFERIOR TV -->
+      <div class="bg-obsidian border-t border-white/10 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="tv-poomsae-display" class="text-xl sm:text-3xl font-extrabold uppercase tracking-wide text-white">—</span>
+          <span id="tv-mode-tag" class="px-2.5 py-0.5 rounded bg-white/10 text-[11px] font-bold uppercase tracking-wider text-white/75">Reconocido</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <div id="tv-timer" class="text-2xl sm:text-4xl font-extrabold tabular tracking-tight text-white">0:00</div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-action="fullscreen-tv" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white/80">
+              Pantalla completa
+            </button>
+            <button type="button" id="tv-btn-exit" data-action="leave-area" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-bold text-white/60">
+              Salir
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL IMPORTADOR INTELIGENTE DE CSV ==================== -->
+  <div id="csv-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-3 sm:p-5">
+    <div class="card rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline bg-alabaster flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-ink">Importador CSV (Ruleta de Sorteo / Listas)</h3>
+          <p class="text-xs text-muted mt-0.5">Autodetecta categorías, niveles, ramas, competidores, clubes y Poomsaes sorteados (P1 y P2).</p>
+        </div>
+        <button type="button" data-action="close-csv-modal" class="px-2.5 py-1 rounded-lg hover:bg-stonewarm text-muted hover:text-ink font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="csv-dropzone" class="border-2 border-dashed border-hairlineDark hover:border-bronze rounded-2xl p-5 bg-alabaster/60 flex flex-col items-center justify-center text-center space-y-2.5 transition-colors">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B07D2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="text-xs font-bold text-ink">Arrastra tu archivo .CSV o .TXT aquí</div>
+            <label class="btn-press px-4 py-2 rounded-xl bg-ink hover:bg-graphite text-white text-xs font-bold cursor-pointer">
+              Seleccionar archivo
+              <input id="inp-csv-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex flex-col space-y-1.5">
+            <label for="csv-paste-area" class="text-xs font-bold text-muted">O pega el contenido CSV directamente:</label>
+            <textarea id="csv-paste-area" rows="5" placeholder="Pega aquí las filas de tu archivo CSV..."
+              class="flex-1 w-full bg-alabaster border border-hairline rounded-xl p-3 text-xs tabular text-ink focus:outline-none focus:border-ink resize-none"></textarea>
+          </div>
+        </div>
+
+        <div id="csv-preview-section" class="hidden space-y-4 pt-2 border-t border-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-bronzeSoft border border-bronze/30 rounded-xl px-4 py-2.5">
+            <div id="csv-summary-text" class="text-xs font-bold text-ink">Detectado: 0 categorías · 0 competidores</div>
+            <span id="csv-sep-badge" class="px-2 py-0.5 rounded bg-paper border border-hairline text-[11px] font-bold tabular text-muted">Separador: ,</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Mapeo de columnas (editable)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Categoría</label>
+                <select id="map-col-cat" data-csv-map="cat" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Nivel</label>
+                <select id="map-col-level" data-csv-map="level" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Rama</label>
+                <select id="map-col-branch" data-csv-map="branch" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Competidor</label>
+                <select id="map-col-comp" data-csv-map="comp" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Club</label>
+                <select id="map-col-club" data-csv-map="club" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Poomsae 1</label>
+                <select id="map-col-p1" data-csv-map="p1" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-muted mb-1">Poomsae 2</label>
+                <select id="map-col-p2" data-csv-map="p2" class="w-full bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[11px] font-semibold text-ink"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Vista previa de categorías</div>
+            <div id="csv-preview-list" class="max-h-52 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-hairline text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-ink cursor-pointer">
+              <input type="radio" name="csv-import-mode" value="merge" checked class="accent-ink" />
+              Combinar con las actuales
+            </label>
+            <label class="inline-flex items-center gap-2 font-semibold text-ink cursor-pointer">
+              <input type="radio" name="csv-import-mode" value="replace" class="accent-ink" />
+              Reemplazar todo
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-hairline bg-alabaster flex items-center justify-end gap-2">
+        <button type="button" data-action="close-csv-modal" class="btn-press px-4 py-2 rounded-xl bg-paper border border-hairline text-muted text-xs font-bold">Cancelar</button>
+        <button type="button" id="btn-confirm-csv" data-action="confirm-csv-import" disabled
+          class="btn-press px-5 py-2 rounded-xl bg-pine hover:bg-pine/90 disabled:opacity-40 text-white text-xs font-bold">
+          Confirmar e Importar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARTIR / QR -->
+  <div id="qr-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
+    <div class="card rounded-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold text-ink">Conectar Jueces y Pantalla Visual</h3>
+        <p class="text-xs text-muted">Escanea el QR o comparte el enlace por WhatsApp.</p>
+      </div>
+      <div id="qr-code-display" class="py-2 rounded-xl bg-alabaster border border-hairline tabular text-2xl font-bold tracking-widest text-ink">AREA</div>
+      <div id="qr-container" class="p-3 bg-white border border-hairline rounded-xl inline-block"></div>
+      <div id="qr-peers-list" class="text-xs font-semibold text-pine bg-pineSoft rounded-lg py-1.5 px-3 border border-pine/20">Sala activa · 0 conectados</div>
+      <div class="space-y-2 pt-1">
+        <button type="button" data-action="copy-link" class="btn-press w-full py-2.5 rounded-xl bg-ink text-white text-xs font-bold">Copiar enlace para WhatsApp</button>
+        <div class="flex gap-2">
+          <button type="button" data-action="copy-code" class="btn-press flex-1 py-2.5 rounded-xl bg-alabaster border border-hairline text-ink text-xs font-bold">Copiar código</button>
+          <button type="button" data-action="close-qr" class="btn-press flex-1 py-2.5 rounded-xl bg-paper border border-hairline text-muted text-xs font-bold">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR VACIAR ÁREA -->
+  <div id="clear-area-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4">
+    <div class="card rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <h3 class="text-base font-extrabold text-crimson">Vaciar Área Completa</h3>
+      <p class="text-xs text-muted leading-relaxed">Esta acción eliminará todas las categorías, listas de competidores e historial de puntuaciones de esta área. ¿Deseas continuar?</p>
+      <div class="flex gap-2 pt-2">
+        <button type="button" data-action="close-clear-area" class="btn-press flex-1 py-2.5 rounded-xl bg-alabaster border border-hairline text-ink text-xs font-bold">Cancelar</button>
+        <button type="button" data-action="confirm-clear-area" class="btn-press flex-1 py-2.5 rounded-xl bg-crimson text-white text-xs font-bold">Sí, vaciar todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ACTA DETALLADA (J1..J7) -->
+  <div id="acta-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
+    <div class="card rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between bg-alabaster">
+        <div>
+          <h3 id="acta-title" class="text-base font-extrabold text-ink">Acta Oficial de Puntuación</h3>
+          <p id="acta-sub" class="text-xs text-muted mt-0.5"></p>
+        </div>
+        <button type="button" data-action="close-acta" class="px-2.5 py-1 rounded-lg hover:bg-stonewarm text-muted hover:text-ink font-bold">✕</button>
+      </div>
+      <div id="acta-body" class="p-5 overflow-y-auto space-y-4 text-xs"></div>
+      <div class="px-5 py-3 border-t border-hairline bg-alabaster flex justify-end">
+        <button type="button" data-action="close-acta" class="btn-press px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold">Cerrar Acta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AYUDA DEL JUEZ -->
+  <div id="judge-help-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
+    <div class="card rounded-2xl max-w-md w-full p-6 space-y-4 text-ink">
+      <div class="flex items-center justify-between border-b border-hairline pb-3">
+        <h3 class="text-base font-extrabold text-ink">Guía Rápida de Deducciones WT</h3>
+        <button type="button" data-action="close-help" class="px-2 py-1 rounded-lg hover:bg-alabaster text-muted hover:text-ink font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-xs leading-relaxed text-muted">
+        <div class="p-3 rounded-xl bg-alabaster border border-hairline space-y-1">
+          <div class="font-bold text-ink">Exactitud (Inicia en 4.0)</div>
+          <p><strong class="text-graphite">-0.1 Error menor:</strong> ligera falla en postura, altura de golpe/bloqueo, ángulo del pie o leve pérdida de equilibrio.</p>
+          <p><strong class="text-crimson">-0.3 Error mayor:</strong> técnica omitida o equivocada, postura incorrecta, falta de kihap, pausa ≥ 3 s o pérdida grave de equilibrio.</p>
+          <p><strong class="text-crimson">-0.6 Reinicio:</strong> reiniciar el Poomsae o realizar el Poomsae equivocado.</p>
+          <p><strong class="text-pine">+0.1 / +0.3 Corregir:</strong> devuelve puntos si tocaste una deducción por error (máx. 4.0).</p>
+        </div>
+        <div class="p-3 rounded-xl bg-alabaster border border-hairline space-y-1">
+          <div class="font-bold text-ink">Presentación (Máx. 6.0)</div>
+          <p>Ajusta cada barra (0.0 a 2.0) o usa -0.1 / +0.1 para <strong>Velocidad y Potencia</strong>, <strong>Ritmo y Tempo</strong> y <strong>Expresión de Energía</strong>. Pulsa <strong>Enviar Puntuación Final</strong>.</p>
+        </div>
+      </div>
+      <button type="button" data-action="close-help" class="btn-press w-full py-2.5 rounded-xl bg-ink text-white text-xs font-bold">Entendido</button>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIAL LOCAL DEL JUEZ -->
+  <div id="judge-hist-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
+    <div class="card rounded-2xl max-w-md w-full max-h-[80vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between bg-alabaster">
+        <h3 class="text-sm font-extrabold text-ink">Mis Envíos</h3>
+        <button type="button" data-action="close-judge-hist" class="px-2 py-1 rounded-lg hover:bg-stonewarm text-muted font-bold">✕</button>
+      </div>
+      <div id="judge-hist-list" class="p-4 overflow-y-auto divide-y divide-hairline text-xs"></div>
+      <div class="px-5 py-3 border-t border-hairline bg-alabaster flex justify-end">
+        <button type="button" data-action="close-judge-hist" class="btn-press px-4 py-2 rounded-xl bg-ink text-white text-xs font-bold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-24 opacity-0 transition-all duration-200 pointer-events-none">
+    <div class="bg-ink text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 max-w-xs border border-bronze/40">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-pine shrink-0"></span>
+      <span id="toast-text">Listo</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // CONSTANTES WT (SIN DATOS DE EJEMPLO)
+      // =======================================================================
+      const POOMSAES = [
+        'TAEGEUK 1', 'TAEGEUK 2', 'TAEGEUK 3', 'TAEGEUK 4',
+        'TAEGEUK 5', 'TAEGEUK 6', 'TAEGEUK 7', 'TAEGEUK 8',
+        'KORYO', 'KEUMGANG', 'TAEBAEK', 'PYONGWON', 'SIPJIN',
+        'JITAE', 'CHONKWON', 'HANSU', 'ILYEO', 'FREESTYLE'
+      ];
+      const REC_PRES = ['Velocidad y Potencia', 'Ritmo y Tempo', 'Expresión de Energía'];
+      const FREE_TECH = [
+        'Altura Yop Chagi en salto',
+        'N.º patadas en el aire',
+        'Grado de giros en salto',
+        'Combinación de combate',
+        'Acrobacia con patada',
+        'Movimientos básicos'
+      ];
+      const FREE_PRES = ['Creatividad', 'Armonía', 'Expresión de energía', 'Música y coreografía'];
+
+      const INDEX_KEY = 'dojangscore_prod_index_v1';
+      const JUDGE_SESSION_KEY = 'dojangscore_prod_judge_v1';
+      const PEER_CONFIG = {
+        debug: 0,
+        config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+      };
+
+      // =======================================================================
+      // ESTADO GLOBAL (INICIA 100% VACÍO)
+      // =======================================================================
+      let role = 'operator';
+      let judgeNum = 1;
+      let judgeStep = 1;
+      let areaCode = '';
+      let opTab = 'control';
+      let rankCatFilter = '__CURRENT__';
+      let soundEnabled = true;
+      let lastBeepKey = '';
+      let lastJudgeTurnKey = '';
+      let prevScoresMap = {};
+      let lastJudgeSendTs = 0;
+      let pendingJudgeTimer = null;
+
+      // Estado del importador CSV
+      let csvRaw = { headers: [], rows: [], sep: ',' };
+      let csvMap = { cat: -1, level: -1, branch: -1, comp: -1, apellido: -1, club: -1, sigla: -1, p1: -1, p2: -1, mode: -1 };
+      let csvParsedCategories = [];
+
+      // Red
+      let peer = null;
+      let hostConn = null;
+      let connectedPeers = new Map();
+      let bc = null;
+      let connStatus = 'idle';
+      let reconnectTimer = null;
+      let heartbeatTimer = null;
+      let pingAckCount = 0;
+
+      function normalizeCode(raw) {
+        return (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      }
+      function getHostPeerId(code) { return 'dojang-score-' + normalizeCode(code); }
+      function getStorageKey(code) { return 'dojangscore_prod_area_' + normalizeCode(code); }
+
+      function makeSigla(club, name) {
+        const src = (club || name || 'TKD').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ\s]/g, '').trim();
+        const words = src.split(/\s+/).filter(Boolean);
+        if (words.length >= 3) return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
+        if (words.length === 2) return (words[0].slice(0, 2) + words[1][0]).toUpperCase();
+        return (src.slice(0, 3) || 'TKD').toUpperCase();
+      }
+
+      function defaultJudge(n) {
+        return {
+          id: n,
+          submitted: false,
+          accuracy: 4.0,
+          accHistory: [],
+          pres: [2.0, 2.0, 2.0],
+          tech: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+          fPres: [1.0, 1.0, 1.0, 1.0]
+        };
+      }
+
+      function createEmptyJudges() {
+        const obj = {};
+        for (let i = 1; i <= 7; i++) obj[i] = defaultJudge(i);
+        return obj;
+      }
+
+      function createEmptyAreaState() {
+        return {
+          config: {
+            eventNum: '001',
+            numJudges: 5,
+            showLiveTV: true
+          },
+          tvView: 'tatami',
+          activeCategoryId: null,
+          activeCompetitorId: null,
+          activePoomsaeNum: 1,
+          categories: [],
+          history: [],
+          currentJudges: createEmptyJudges(),
+          currentPenalties: { time: false, boundary: false, kyeongGo: 0 },
+          timers: {
+            execRunning: false, execElapsedMs: 0, execStartTs: null,
+            restRunning: false, restRemainingMs: 30000, restEndTs: null
+          }
+        };
+      }
+
+      let area = createEmptyAreaState();
+
+      function getActiveCategory() {
+        if (!Array.isArray(area.categories) || !area.categories.length) return null;
+        let cat = area.categories.find((c) => c.id === area.activeCategoryId);
+        if (!cat) {
+          cat = area.categories[0];
+          area.activeCategoryId = cat.id;
+        }
+        return cat;
+      }
+
+      function getActiveCompetitor() {
+        const cat = getActiveCategory();
+        if (!cat || !cat.competitors.length) return null;
+        let comp = cat.competitors.find((c) => c.id === area.activeCompetitorId);
+        if (!comp) {
+          comp = cat.competitors[0];
+          area.activeCompetitorId = comp.id;
+        }
+        return comp;
+      }
+
+      function getCurrentPoomsaeName() {
+        const cat = getActiveCategory();
+        if (!cat) return '—';
+        if (area.activePoomsaeNum === 2 && cat.poomsaeCount === 2 && cat.poomsae2) return cat.poomsae2;
+        return cat.poomsae1 || (cat.mode === 'freestyle' ? 'FREESTYLE' : '—');
+      }
+
+      // =======================================================================
+      // PERSISTENCIA LOCALSTORAGE
+      // =======================================================================
+      function readAreaIndex() {
+        try {
+          const raw = localStorage.getItem(INDEX_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) { return []; }
+      }
+
+      function updateAreaIndex() {
+        try {
+          const list = readAreaIndex().filter((x) => normalizeCode(x.code) !== normalizeCode(areaCode));
+          list.unshift({
+            code: areaCode,
+            categoriesCount: (area.categories || []).length,
+            notesCount: (area.history || []).length,
+            updatedAt: new Date().toISOString()
+          });
+          localStorage.setItem(INDEX_KEY, JSON.stringify(list.slice(0, 20)));
+        } catch (e) {}
+      }
+
+      function saveLocal() {
+        if (role !== 'operator' || !areaCode) return;
+        try {
+          localStorage.setItem(getStorageKey(areaCode), JSON.stringify(area));
+          updateAreaIndex();
+          const badge = document.getElementById('hdr-save-text');
+          if (badge) badge.textContent = 'Guardado · ' + (area.history || []).length + ' puntuaciones';
+        } catch (e) {}
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(getStorageKey(areaCode));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.config && Array.isArray(parsed.categories)) {
+              if (!Array.isArray(parsed.history)) parsed.history = [];
+              area = parsed;
+              return;
+            }
+          }
+        } catch (e) {}
+        area = createEmptyAreaState();
+      }
+
+      function readJudgeSession() {
+        try {
+          const raw = localStorage.getItem(JUDGE_SESSION_KEY);
+          return raw ? JSON.parse(raw) : { areaCode: '', judgeNum: 1, history: [] };
+        } catch (e) { return { areaCode: '', judgeNum: 1, history: [] }; }
+      }
+
+      function saveJudgeSession(recordToAdd) {
+        try {
+          const sess = readJudgeSession();
+          sess.areaCode = areaCode;
+          sess.judgeNum = judgeNum;
+          sess.draft = area.currentJudges[judgeNum] || defaultJudge(judgeNum);
+          if (recordToAdd) {
+            if (!Array.isArray(sess.history)) sess.history = [];
+            sess.history.unshift(recordToAdd);
+            sess.history = sess.history.slice(0, 50);
+          }
+          localStorage.setItem(JUDGE_SESSION_KEY, JSON.stringify(sess));
+        } catch (e) {}
+      }
+
+      function haptic(ms) {
+        try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {}
+      }
+
+      function toast(msg, tone) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        document.getElementById('toast-text').textContent = msg;
+        const dot = document.getElementById('toast-dot');
+        dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (tone === 'red' ? 'bg-crimson' : tone === 'gold' ? 'bg-bronze' : 'bg-pine');
+        el.classList.remove('translate-y-24', 'opacity-0');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.add('translate-y-24', 'opacity-0'), 2500);
+      }
+
+      // =======================================================================
+      // IMPORTADOR INTELIGENTE DE CSV
+      // =======================================================================
+      function normHeader(str) {
+        return String(str || '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().trim().replace(/\s+/g, ' ');
+      }
+
+      function detectSeparator(text) {
+        const firstLine = (text.split(/\r?\n/).find((l) => l.trim().length > 0)) || '';
+        const counts = {
+          ',': (firstLine.match(/,/g) || []).length,
+          ';': (firstLine.match(/;/g) || []).length,
+          '\t': (firstLine.match(/\t/g) || []).length
+        };
+        if (counts[';'] > counts[','] && counts[';'] >= counts['\t']) return ';';
+        if (counts['\t'] > counts[','] && counts['\t'] > counts[';']) return '\t';
+        return ',';
+      }
+
+      function parseCSVText(rawText) {
+        const clean = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        if (!clean) return { headers: [], rows: [], sep: ',' };
+        const sep = detectSeparator(clean);
+        const rows = [];
+        let row = [], cell = '', inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { cell += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { cell += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === sep) { row.push(cell.trim()); cell = ''; }
+            else if (ch === '\r' && next === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+            else { cell += ch; }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell.trim());
+          rows.push(row);
+        }
+        const nonEmpty = rows.filter((r) => r.some((c) => c !== ''));
+        if (!nonEmpty.length) return { headers: [], rows: [], sep };
+        return { headers: nonEmpty[0], rows: nonEmpty.slice(1), sep };
+      }
+
+      function autoMapColumns(headers) {
+        const norm = headers.map(normHeader);
+        const find = (patterns, excludeIdx) => {
+          for (const pat of patterns) {
+            const idx = norm.findIndex((h, i) => i !== excludeIdx && (h === pat || h.includes(pat)));
+            if (idx >= 0) return idx;
+          }
+          return -1;
+        };
+
+        const cat = find(['categoria_edad', 'categoria', 'category', 'division', 'grupo', 'cat']);
+        const level = find(['nivel', 'level', 'grado', 'subcategoria', 'clase']);
+        const branch = find(['rama', 'genero', 'gender', 'sexo']);
+        const comp = find(['competidor', 'competitor', 'atleta', 'athlete', 'deportista', 'participante', 'alumno', 'nombres', 'nombre', 'name']);
+        const apellido = find(['apellidos', 'apellido', 'lastname'], comp);
+        const club = find(['club', 'academia', 'dojang', 'equipo', 'team', 'delegacion', 'asociacion', 'pais']);
+        const sigla = find(['sigla', 'codigo', 'code', 'abrev']);
+        const p1 = find(['poomsae 1', 'poomsae1', 'p1', 'forma 1', 'forma1', 'primer poomsae', '1er poomsae', 'poomsae sorteado', 'poomsaes', 'poomsae', 'sorteo']);
+        const p2 = find(['poomsae 2', 'poomsae2', 'p2', 'forma 2', 'forma2', 'segundo poomsae', '2do poomsae'], p1);
+        const mode = find(['modalidad', 'modality', 'tipo']);
+
+        return { cat, level, branch, comp, apellido, club, sigla, p1, p2, mode };
+      }
+
+      function splitCombinedPoomsaes(rawP1, rawP2) {
+        const p1 = String(rawP1 || '').trim();
+        const p2 = String(rawP2 || '').trim();
+        if (p2) return { p1: p1.toUpperCase(), p2: p2.toUpperCase() };
+        if (!p1) return { p1: '', p2: '' };
+        const parts = p1.split(/\s*(?:,|\/|\||\+|;|\s-\s|\sy\s)\s*/i).map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 2) return { p1: parts[0].toUpperCase(), p2: parts[1].toUpperCase() };
+        return { p1: p1.toUpperCase(), p2: '' };
+      }
+
+      function buildPreviewFromCSV() {
+        const catsMap = new Map();
+        let lastCat = '', lastLevel = '', lastBranch = '', lastP1 = '', lastP2 = '', lastMode = 'recognized';
+
+        csvRaw.rows.forEach((r, rowIdx) => {
+          const get = (idx) => (idx >= 0 && idx < r.length) ? String(r[idx] || '').trim() : '';
+
+          let catName = get(csvMap.cat);
+          let level = get(csvMap.level);
+          let branch = get(csvMap.branch);
+          let rawP1 = get(csvMap.p1);
+          let rawP2 = get(csvMap.p2);
+          let modeStr = normHeader(get(csvMap.mode));
+
+          if (catName) {
+            lastCat = catName; lastLevel = level; lastBranch = branch;
+          } else {
+            catName = lastCat;
+            if (!level) level = lastLevel;
+            if (!branch) branch = lastBranch;
+          }
+          if (!catName) catName = 'CATEGORÍA GENERAL';
+
+          const fullCatName = [catName, level, branch].filter(Boolean).join(' · ').toUpperCase();
+
+          let splitP = splitCombinedPoomsaes(rawP1, rawP2);
+          if (splitP.p1) { lastP1 = splitP.p1; lastP2 = splitP.p2; }
+          else { splitP = { p1: lastP1, p2: lastP2 }; }
+
+          let mode = 'recognized';
+          if (modeStr.includes('free') || normHeader(fullCatName).includes('free') || normHeader(splitP.p1).includes('free')) {
+            mode = 'freestyle'; lastMode = 'freestyle';
+          } else if (modeStr) {
+            mode = 'recognized'; lastMode = 'recognized';
+          } else if (!rawP1 && !get(csvMap.cat)) {
+            mode = lastMode;
+          }
+
+          if (!catsMap.has(fullCatName)) {
+            catsMap.set(fullCatName, {
+              id: 'cat_' + Date.now() + '_' + catsMap.size,
+              name: fullCatName,
+              mode,
+              poomsae1: splitP.p1 || (mode === 'freestyle' ? 'FREESTYLE' : ''),
+              poomsae2: splitP.p2 || '',
+              poomsaeCount: splitP.p2 ? 2 : 1,
+              competitors: []
+            });
+          } else {
+            const existing = catsMap.get(fullCatName);
+            if (!existing.poomsae1 && splitP.p1) existing.poomsae1 = splitP.p1;
+            if (!existing.poomsae2 && splitP.p2) { existing.poomsae2 = splitP.p2; existing.poomsaeCount = 2; }
+          }
+
+          const compRaw = get(csvMap.comp);
+          const apRaw = get(csvMap.apellido);
+          const clubRaw = get(csvMap.club) || '';
+          const sigRaw = get(csvMap.sigla);
+
+          if (compRaw) {
+            const compNames = compRaw.split('|').map((s) => s.trim()).filter(Boolean);
+            compNames.forEach((cn, cIdx) => {
+              const fullName = apRaw ? (cn + ' ' + apRaw).trim() : cn;
+              catsMap.get(fullCatName).competitors.push({
+                id: 'c_' + Date.now() + '_' + rowIdx + '_' + cIdx,
+                code: (sigRaw || makeSigla(clubRaw, fullName)).toUpperCase().slice(0, 4),
+                name: fullName,
+                club: clubRaw,
+                status: 'pending',
+                p1: null,
+                p2: null
+              });
+            });
+          }
+        });
+
+        csvParsedCategories = Array.from(catsMap.values());
+        renderCSVPreview();
+      }
+
+      function populateCSVMappingSelects() {
+        const opts = '<option value="-1">— No usar —</option>' +
+          csvRaw.headers.map((h, i) => '<option value="' + i + '">' + (h || 'Columna ' + (i + 1)) + '</option>').join('');
+        ['cat', 'level', 'branch', 'comp', 'club', 'p1', 'p2'].forEach((k) => {
+          const sel = document.getElementById('map-col-' + k);
+          if (sel) { sel.innerHTML = opts; sel.value = String(csvMap[k]); }
+        });
+      }
+
+      function renderCSVPreview() {
+        const sec = document.getElementById('csv-preview-section');
+        const btn = document.getElementById('btn-confirm-csv');
+        if (!csvRaw.headers.length || !csvParsedCategories.length) {
+          sec.classList.add('hidden');
+          btn.disabled = true;
+          return;
+        }
+        sec.classList.remove('hidden');
+        btn.disabled = false;
+
+        const totalComps = csvParsedCategories.reduce((a, c) => a + c.competitors.length, 0);
+        document.getElementById('csv-summary-text').textContent =
+          'Detectado: ' + csvParsedCategories.length + ' categorías · ' + totalComps + ' competidores';
+        document.getElementById('csv-sep-badge').textContent =
+          'Separador: ' + (csvRaw.sep === '\t' ? 'TAB' : csvRaw.sep);
+
+        document.getElementById('csv-preview-list').innerHTML = csvParsedCategories.map((c) =>
+          '<div class="p-3 rounded-xl bg-alabaster border border-hairline space-y-1.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="text-xs font-extrabold text-ink leading-snug">' + c.name + '</div>' +
+              '<span class="px-1.5 py-0.5 rounded bg-paper border border-hairline text-[10px] font-bold text-muted shrink-0">' + (c.mode === 'freestyle' ? 'Freestyle' : 'Reconocido') + '</span>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1.5">' +
+              (c.poomsae1 ? '<span class="px-2 py-0.5 rounded bg-bronzeSoft border border-bronze/30 text-[10px] font-bold text-bronze">P1: ' + c.poomsae1 + '</span>' : '') +
+              (c.poomsae2 ? '<span class="px-2 py-0.5 rounded bg-paper border border-hairline text-[10px] font-bold text-ink">P2: ' + c.poomsae2 + '</span>' : '') +
+            '</div>' +
+            '<div class="text-[11px] text-muted">' +
+              (c.competitors.length
+                ? '<strong>' + c.competitors.length + ' competidores:</strong> ' + c.competitors.map((x) => x.name).join(', ')
+                : '<span class="italic">Sin competidores (solo categoría)</span>') +
+            '</div>' +
+          '</div>'
+        ).join('');
+      }
+
+      function processCSVInput(text) {
+        csvRaw = parseCSVText(text);
+        if (!csvRaw.headers.length) { csvParsedCategories = []; renderCSVPreview(); return; }
+        csvMap = autoMapColumns(csvRaw.headers);
+        populateCSVMappingSelects();
+        buildPreviewFromCSV();
+      }
+
+      function confirmCSVImport() {
+        if (!csvParsedCategories.length) return;
+        const modeEl = document.querySelector('input[name="csv-import-mode"]:checked');
+        const importMode = modeEl ? modeEl.value : 'merge';
+
+        if (importMode === 'replace') {
+          area.categories = csvParsedCategories;
+        } else {
+          csvParsedCategories.forEach((inc) => {
+            const existing = area.categories.find((c) => normHeader(c.name) === normHeader(inc.name));
+            if (existing) {
+              if (inc.poomsae1) existing.poomsae1 = inc.poomsae1;
+              if (inc.poomsae2) { existing.poomsae2 = inc.poomsae2; existing.poomsaeCount = 2; }
+              inc.competitors.forEach((comp) => existing.competitors.push(comp));
+            } else {
+              area.categories.push(inc);
+            }
+          });
+        }
+
+        const firstImported = area.categories.find((c) => normHeader(c.name) === normHeader(csvParsedCategories[0].name)) || area.categories[0];
+        if (firstImported) activateCategory(firstImported.id, false);
+
+        document.getElementById('csv-modal').classList.add('modal-hidden');
+        document.getElementById('csv-paste-area').value = '';
+        csvParsedCategories = [];
+        renderCSVPreview();
+        sync();
+        toast('Categorías importadas correctamente');
+      }
+
+      // =======================================================================
+      // RED: PEERJS + BROADCASTCHANNEL
+      // =======================================================================
+      function initBroadcastChannel() {
+        try {
+          if (bc) { bc.close(); bc = null; }
+          if (typeof BroadcastChannel === 'undefined') return;
+          bc = new BroadcastChannel('dojangscore_prod_bc_' + normalizeCode(areaCode));
+          bc.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg || typeof msg !== 'object') return;
+            if (role === 'operator') {
+              if (msg.type === 'BC_HELLO') {
+                try { bc.postMessage({ type: 'STATE_SYNC', area }); } catch (e) {}
+              } else if (msg.type === 'JUDGE_LIVE' && msg.judgeNum) {
+                area.currentJudges[msg.judgeNum] = msg.data;
+                saveLocal();
+                broadcastState();
+                renderAll();
+              }
+            } else {
+              if (msg.type === 'STATE_SYNC' && msg.area) {
+                area = msg.area;
+                renderAll();
+              } else if (msg.type === 'TEST_PING') {
+                haptic(40);
+                toast('Conexión verificada con la Mesa de Control');
+              }
+            }
+          };
+        } catch (e) {}
+      }
+
+      function cleanupNetwork() {
+        clearTimeout(reconnectTimer);
+        clearInterval(heartbeatTimer);
+        try { if (hostConn) hostConn.close(); } catch (e) {}
+        hostConn = null;
+        connectedPeers.forEach((p) => { try { p.conn.close(); } catch (e) {} });
+        connectedPeers.clear();
+        try { if (peer) peer.destroy(); } catch (e) {}
+        peer = null;
+        try { if (bc) bc.close(); } catch (e) {}
+        bc = null;
+        connStatus = 'idle';
+      }
+
+      function startHost() {
+        cleanupNetwork();
+        initBroadcastChannel();
+        connStatus = 'connecting';
+        updateConnUI();
+
+        if (typeof Peer === 'undefined') { connStatus = 'local'; updateConnUI(); return; }
+
+        try {
+          peer = new Peer(getHostPeerId(areaCode), PEER_CONFIG);
+          peer.on('open', () => { connStatus = 'connected'; updateConnUI(); toast('Sala ' + areaCode + ' activa'); });
+          peer.on('connection', (conn) => {
+            conn.on('open', () => {
+              connectedPeers.set(conn.peer, { conn, role: 'unknown', judgeNum: null, lastPong: Date.now() });
+              try { conn.send({ type: 'STATE_SYNC', area }); } catch (e) {}
+              updateConnUI();
+              renderAll();
+            });
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              const entry = connectedPeers.get(conn.peer);
+              if (entry) entry.lastPong = Date.now();
+              if (msg.type === 'HELLO') {
+                connectedPeers.set(conn.peer, { conn, role: msg.role, judgeNum: msg.judgeNum || null, lastPong: Date.now() });
+                try { conn.send({ type: 'STATE_SYNC', area }); } catch (e) {}
+                toast((msg.role === 'judge' ? 'Juez J' + msg.judgeNum : 'Pantalla Visual') + ' conectado');
+                updateConnUI();
+                renderAll();
+              } else if (msg.type === 'JUDGE_LIVE' && msg.judgeNum) {
+                area.currentJudges[msg.judgeNum] = msg.data;
+                saveLocal();
+                broadcastState();
+                renderAll();
+              } else if (msg.type === 'PING_ACK') {
+                pingAckCount++;
+              }
+            });
+            conn.on('close', () => { connectedPeers.delete(conn.peer); updateConnUI(); renderAll(); });
+            conn.on('error', () => { connectedPeers.delete(conn.peer); updateConnUI(); renderAll(); });
+          });
+          peer.on('error', (err) => {
+            connStatus = 'local';
+            updateConnUI();
+            if (err && err.type === 'unavailable-id') toast('Código en uso. Genera otro.', 'red');
+          });
+
+          heartbeatTimer = setInterval(() => {
+            const now = Date.now();
+            connectedPeers.forEach((p, id) => {
+              if (now - p.lastPong > 15000) {
+                try { p.conn.close(); } catch (e) {}
+                connectedPeers.delete(id);
+                updateConnUI();
+              } else if (p.conn && p.conn.open) {
+                try { p.conn.send({ type: 'PING' }); } catch (e) {}
+              }
+            });
+          }, 5000);
+        } catch (e) { connStatus = 'local'; updateConnUI(); }
+      }
+
+      function broadcastState() {
+        if (role !== 'operator') return;
+        connectedPeers.forEach((p) => {
+          if (p.conn && p.conn.open) {
+            try { p.conn.send({ type: 'STATE_SYNC', area }); } catch (e) {}
+          }
+        });
+        try { if (bc) bc.postMessage({ type: 'STATE_SYNC', area }); } catch (e) {}
+      }
+
+      function startClient() {
+        cleanupNetwork();
+        initBroadcastChannel();
+        try { if (bc) bc.postMessage({ type: 'BC_HELLO', role, judgeNum }); } catch (e) {}
+        connStatus = 'connecting';
+        updateConnUI();
+
+        if (typeof Peer === 'undefined') { connStatus = 'local'; updateConnUI(); return; }
+
+        try {
+          peer = new Peer(undefined, PEER_CONFIG);
+          peer.on('open', () => connectToHost());
+          peer.on('error', () => { connStatus = 'waiting'; updateConnUI(); scheduleReconnect(); });
+          peer.on('disconnected', () => { connStatus = 'waiting'; updateConnUI(); scheduleReconnect(); });
+        } catch (e) { connStatus = 'local'; updateConnUI(); }
+      }
+
+      function connectToHost() {
+        if (!peer || peer.destroyed) return;
+        try { if (hostConn) hostConn.close(); } catch (e) {}
+        try {
+          hostConn = peer.connect(getHostPeerId(areaCode), { reliable: true });
+          hostConn.on('open', () => {
+            clearTimeout(reconnectTimer);
+            connStatus = 'connected';
+            updateConnUI();
+            try { hostConn.send({ type: 'HELLO', role, judgeNum: role === 'judge' ? judgeNum : null }); } catch (e) {}
+            toast('Conectado a la Mesa de Control');
+          });
+          hostConn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'STATE_SYNC' && msg.area) { area = msg.area; renderAll(); }
+            else if (msg.type === 'PING') { try { hostConn.send({ type: 'PONG' }); } catch (e) {} }
+            else if (msg.type === 'TEST_PING') {
+              haptic(45);
+              toast('Conexión verificada con la Mesa de Control');
+              try { hostConn.send({ type: 'PING_ACK' }); } catch (e) {}
+            }
+          });
+          hostConn.on('close', () => { connStatus = 'waiting'; updateConnUI(); scheduleReconnect(); });
+          hostConn.on('error', () => { connStatus = 'waiting'; updateConnUI(); scheduleReconnect(); });
+        } catch (e) {}
+      }
+
+      function scheduleReconnect() {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          if (role === 'operator') return;
+          if (!peer || peer.destroyed) startClient();
+          else connectToHost();
+        }, 2500);
+      }
+
+      function emitJudgeLive(force) {
+        const j = area.currentJudges[judgeNum];
+        if (!j) return;
+        if (role === 'judge') saveJudgeSession();
+        const payload = { type: 'JUDGE_LIVE', judgeNum, data: j };
+        const doSend = () => {
+          lastJudgeSendTs = Date.now();
+          try { if (hostConn && hostConn.open) hostConn.send(payload); } catch (e) {}
+          try { if (bc) bc.postMessage(payload); } catch (e) {}
+        };
+        const elapsed = Date.now() - lastJudgeSendTs;
+        if (force || elapsed >= 60) {
+          clearTimeout(pendingJudgeTimer);
+          doSend();
+        } else {
+          clearTimeout(pendingJudgeTimer);
+          pendingJudgeTimer = setTimeout(doSend, 60 - elapsed);
+        }
+      }
+
+      function isJudgeOnline(n) {
+        for (const p of connectedPeers.values()) {
+          if (p.role === 'judge' && p.judgeNum === n && p.conn && p.conn.open) return true;
+        }
+        return false;
+      }
+
+      function getConnectedText() {
+        const list = [];
+        let tvs = 0;
+        for (const p of connectedPeers.values()) {
+          if (!p.conn || !p.conn.open) continue;
+          if (p.role === 'judge' && p.judgeNum) list.push('J' + p.judgeNum);
+          else if (p.role === 'public') tvs++;
+        }
+        list.sort();
+        if (tvs) list.push(tvs > 1 ? 'TV×' + tvs : 'TV');
+        return list.length ? list.length + ' conectados: ' + list.join(', ') : 'Sala activa · 0 conectados';
+      }
+
+      function updateConnUI() {
+        const dot = document.getElementById('hdr-conn-dot');
+        const txt = document.getElementById('hdr-conn-text');
+        const tvDot = document.getElementById('tv-conn-dot');
+        const qrPeers = document.getElementById('qr-peers-list');
+        if (!dot || !txt) return;
+
+        if (role === 'operator') {
+          const s = getConnectedText();
+          if (qrPeers) qrPeers.textContent = s;
+          if (connStatus === 'connected') { dot.className = 'w-2 h-2 rounded-full bg-pine animate-pulse'; txt.textContent = s; }
+          else if (connStatus === 'local') { dot.className = 'w-2 h-2 rounded-full bg-bronze'; txt.textContent = 'Modo local'; }
+          else { dot.className = 'w-2 h-2 rounded-full bg-bronze animate-pulse'; txt.textContent = 'Abriendo sala...'; }
+        } else {
+          if (connStatus === 'connected') {
+            dot.className = 'w-2 h-2 rounded-full bg-pine'; txt.textContent = 'Conectado a Mesa';
+            if (tvDot) tvDot.className = 'w-2.5 h-2.5 rounded-full bg-pine';
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-bronze animate-pulse'; txt.textContent = 'Esperando a Mesa...';
+            if (tvDot) tvDot.className = 'w-2.5 h-2.5 rounded-full bg-bronze animate-pulse';
+          }
+        }
+      }
+
+      // =======================================================================
+      // MOTOR DE CÁLCULO WORLD TAEKWONDO
+      // =======================================================================
+      function getJudgeBlocks(j, mode) {
+        if (mode === 'recognized') {
+          const acc = Math.max(0, Math.min(4.0, Number((j.accuracy != null ? j.accuracy : 4.0).toFixed(1))));
+          const pres = Number((j.pres || [2.0, 2.0, 2.0]).reduce((a, b) => a + b, 0).toFixed(1));
+          return { acc, pres };
+        }
+        const acc = Number((j.tech || [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]).reduce((a, b) => a + b, 0).toFixed(1));
+        const pres = Number((j.fPres || [1.0, 1.0, 1.0, 1.0]).reduce((a, b) => a + b, 0).toFixed(1));
+        return { acc, pres };
+      }
+
+      function computeLiveWT() {
+        const cat = getActiveCategory();
+        const n = area.config.numJudges;
+        const mode = cat ? cat.mode : 'recognized';
+        const scores = [];
+        let submittedCount = 0;
+
+        for (let i = 1; i <= n; i++) {
+          const j = area.currentJudges[i] || defaultJudge(i);
+          if (j.submitted) submittedCount++;
+          scores.push(getJudgeBlocks(j, mode));
+        }
+
+        let dAccMin = -1, dAccMax = -1, dPresMin = -1, dPresMax = -1;
+        if (n >= 5) {
+          let minA = Infinity, maxA = -Infinity, minP = Infinity, maxP = -Infinity;
+          scores.forEach((s, idx) => {
+            if (s.acc < minA) { minA = s.acc; dAccMin = idx; }
+            if (s.acc > maxA) { maxA = s.acc; dAccMax = idx; }
+            if (s.pres < minP) { minP = s.pres; dPresMin = idx; }
+            if (s.pres > maxP) { maxP = s.pres; dPresMax = idx; }
+          });
+          if (dAccMin === dAccMax) { dAccMin = 0; dAccMax = n - 1; }
+          if (dPresMin === dPresMax) { dPresMin = 0; dPresMax = n - 1; }
+        }
+
+        let sumAcc = 0, cntAcc = 0, sumPres = 0, cntPres = 0, rawAll = 0;
+        const judgesDetail = [];
+        scores.forEach((s, idx) => {
+          rawAll += s.acc + s.pres;
+          const accDrop = idx === dAccMin ? 'MIN' : idx === dAccMax ? 'MAX' : '';
+          const presDrop = idx === dPresMin ? 'MIN' : idx === dPresMax ? 'MAX' : '';
+          if (!accDrop) { sumAcc += s.acc; cntAcc++; }
+          if (!presDrop) { sumPres += s.pres; cntPres++; }
+          judgesDetail.push({ j: idx + 1, acc: s.acc, pres: s.pres, accDrop, presDrop });
+        });
+
+        const accAvg = cntAcc ? sumAcc / cntAcc : 0;
+        const presAvg = cntPres ? sumPres / cntPres : 0;
+        const penTotal = Number(((area.currentPenalties.time ? 0.3 : 0) + (area.currentPenalties.boundary ? 0.3 : 0)).toFixed(2));
+        const dsq = area.currentPenalties.kyeongGo >= 2;
+        const finalScore = dsq ? 0 : Math.max(0, accAvg + presAvg - penTotal);
+        const rawSum = dsq ? 0 : Math.max(0, rawAll - penTotal);
+
+        return {
+          scores, judgesDetail, accAvg, presAvg, penTotal, dsq, finalScore, rawSum,
+          dAccMin, dAccMax, dPresMin, dPresMax,
+          submittedCount, allSubmitted: submittedCount === n
+        };
+      }
+
+      function compareWT(a, b, mode) {
+        if (a.dsq && !b.dsq) return { cmp: 1, reason: 'DSQ' };
+        if (!a.dsq && b.dsq) return { cmp: -1, reason: 'DSQ' };
+        const fA = Number(a.finalScore.toFixed(2)), fB = Number(b.finalScore.toFixed(2));
+        if (fA !== fB) return { cmp: fB - fA, reason: '' };
+        const tb1A = mode === 'recognized' ? Number(a.presAvg.toFixed(3)) : Number(a.accAvg.toFixed(3));
+        const tb1B = mode === 'recognized' ? Number(b.presAvg.toFixed(3)) : Number(b.accAvg.toFixed(3));
+        if (tb1A !== tb1B) return { cmp: tb1B - tb1A, reason: mode === 'recognized' ? 'Desempate: Presentación' : 'Desempate: Técnica' };
+        const tb2A = Number(a.rawSum.toFixed(3)), tb2B = Number(b.rawSum.toFixed(3));
+        if (tb2A !== tb2B) return { cmp: tb2B - tb2A, reason: 'Desempate: Suma bruta' };
+        return { cmp: 0, reason: 'Empate exacto' };
+      }
+
+      function getRankingFromHistory(catFilter) {
+        const activeCat = getActiveCategory();
+        const list = (area.history || []).filter((rec) => {
+          if (catFilter === '__ALL__') return true;
+          if (catFilter === '__CURRENT__') return activeCat ? rec.categoryId === activeCat.id : false;
+          return rec.categoryId === catFilter;
+        }).map((rec) => ({
+          rec,
+          sum: { finalScore: rec.finalScore, accAvg: rec.accAvg, presAvg: rec.presAvg, rawSum: rec.rawSum, dsq: rec.dsq },
+          tieReason: ''
+        }));
+
+        list.sort((a, b) => compareWT(a.sum, b.sum, a.rec.mode || 'recognized').cmp);
+        for (let i = 0; i < list.length - 1; i++) {
+          if (!list[i].sum.dsq && !list[i + 1].sum.dsq && list[i].sum.finalScore.toFixed(2) === list[i + 1].sum.finalScore.toFixed(2)) {
+            const res = compareWT(list[i].sum, list[i + 1].sum, list[i].rec.mode || 'recognized');
+            list[i].tieReason = res.reason;
+            if (res.cmp === 0) list[i + 1].tieReason = res.reason;
+          }
+        }
+        return list;
+      }
+
+      function getLiveProjection(liveCalc) {
+        const cat = getActiveCategory();
+        const activeComp = getActiveCompetitor();
+        if (!cat || !activeComp) return { text: 'Sin competidor activo', pos: 0 };
+
+        let projSum = {
+          finalScore: liveCalc.finalScore, accAvg: liveCalc.accAvg,
+          presAvg: liveCalc.presAvg, rawSum: liveCalc.rawSum, dsq: liveCalc.dsq
+        };
+        if (cat.poomsaeCount === 2 && area.activePoomsaeNum === 2 && activeComp.p1) {
+          projSum = {
+            finalScore: (activeComp.p1.finalScore + liveCalc.finalScore) / 2,
+            accAvg: (activeComp.p1.accAvg + liveCalc.accAvg) / 2,
+            presAvg: (activeComp.p1.presAvg + liveCalc.presAvg) / 2,
+            rawSum: (activeComp.p1.rawSum + liveCalc.rawSum) / 2,
+            dsq: activeComp.p1.dsq || liveCalc.dsq
+          };
+        }
+
+        const others = getRankingFromHistory('__CURRENT__').filter((r) => r.rec.competitorId !== activeComp.id);
+        const combined = [...others, { rec: { competitorId: activeComp.id }, sum: projSum, isLive: true }];
+        combined.sort((a, b) => compareWT(a.sum, b.sum, cat.mode).cmp);
+
+        const pos = combined.findIndex((x) => x.isLive) + 1;
+        if (projSum.dsq) return { text: 'Proyección: DSQ', pos };
+        if (pos === 1) return { text: 'Proyección: 1.º lugar', pos };
+        if (pos <= 3) return { text: 'Proyección: ' + pos + '.º lugar', pos };
+        return { text: 'Proyección: ' + pos + '.º lugar (fuera del Top 3)', pos };
+      }
+
+      // =======================================================================
+      // CRONÓMETROS Y TIMBRE
+      // =======================================================================
+      function playBell() {
+        if (!soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.75);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.75);
+        } catch (e) {}
+      }
+
+      function getExecMs() {
+        const t = area.timers;
+        return (!t.execRunning || !t.execStartTs) ? (t.execElapsedMs || 0) : (t.execElapsedMs || 0) + (Date.now() - t.execStartTs);
+      }
+
+      function getRestMs() {
+        const t = area.timers;
+        return (!t.restRunning || !t.restEndTs) ? (t.restRemainingMs != null ? t.restRemainingMs : 30000) : Math.max(0, t.restEndTs - Date.now());
+      }
+
+      function fmtMSS(ms) {
+        const s = Math.floor(ms / 1000);
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function tickTimers() {
+        const cat = getActiveCategory();
+        const mode = cat ? cat.mode : 'recognized';
+        const ms = getExecMs(), sec = ms / 1000, txt = fmtMSS(ms);
+        const opT = document.getElementById('op-exec-timer');
+        const tvT = document.getElementById('tv-timer');
+        const opMsg = document.getElementById('op-exec-msg');
+        const opBtn = document.getElementById('btn-exec-toggle');
+
+        if (opT) opT.textContent = txt;
+        if (tvT) tvT.textContent = txt;
+
+        let colOp = 'text-ink', colTv = 'text-white', msg = area.timers.execRunning ? 'En ejecución' : 'Listo';
+        if (mode === 'recognized') {
+          if (sec >= 90) { colOp = 'text-crimson'; colTv = 'text-crimson'; msg = 'Exceso (> 1:30) · -0.3'; if (area.timers.execRunning && lastBeepKey !== 'r90') { lastBeepKey = 'r90'; playBell(); } }
+          else if (sec >= 75) { colOp = 'text-bronze'; colTv = 'text-obsbronze'; msg = 'Últimos 15 s'; }
+        } else {
+          if (sec > 100) { colOp = 'text-crimson'; colTv = 'text-crimson'; msg = 'Exceso (> 1:40) · -0.3'; if (area.timers.execRunning && lastBeepKey !== 'f100') { lastBeepKey = 'f100'; playBell(); } }
+          else if (sec >= 90) { colOp = 'text-pine'; colTv = 'text-emerald-400'; msg = 'Ventana válida (1:30–1:40)'; if (area.timers.execRunning && lastBeepKey !== 'f90') { lastBeepKey = 'f90'; playBell(); } }
+        }
+
+        if (opT) opT.className = 'text-3xl font-bold tabular tracking-tight ' + colOp;
+        if (tvT) tvT.className = 'text-2xl sm:text-4xl font-extrabold tabular tracking-tight ' + colTv;
+        if (opMsg) opMsg.textContent = msg;
+        if (opBtn) opBtn.textContent = area.timers.execRunning ? 'Pausar' : 'Iniciar';
+
+        const rMs = getRestMs();
+        const rEl = document.getElementById('op-rest-timer');
+        const rBtn = document.getElementById('btn-rest-toggle');
+        if (rEl) rEl.textContent = '00:' + String(Math.floor(rMs / 1000)).padStart(2, '0');
+        if (rBtn) rBtn.textContent = area.timers.restRunning ? 'Pausar' : 'Iniciar';
+      }
+      setInterval(tickTimers, 150);
+
+      // =======================================================================
+      // ACCIONES PRINCIPALES
+      // =======================================================================
+      function sync() {
+        saveLocal();
+        broadcastState();
+        renderAll();
+      }
+
+      function activateCategory(catId, shouldSync) {
+        const cat = area.categories.find((c) => c.id === catId);
+        if (!cat) return;
+        area.activeCategoryId = cat.id;
+        const firstPending = cat.competitors.find((c) => c.status !== 'done') || cat.competitors[0];
+        area.activeCompetitorId = firstPending ? firstPending.id : null;
+        area.activePoomsaeNum = 1;
+        area.currentJudges = createEmptyJudges();
+        area.currentPenalties = { time: false, boundary: false, kyeongGo: 0 };
+        area.timers.execRunning = false; area.timers.execElapsedMs = 0; area.timers.execStartTs = null;
+        judgeStep = 1;
+        if (shouldSync !== false) { sync(); toast('Categoría activa: ' + cat.name); }
+      }
+
+      function enterArea() {
+        const inp = document.getElementById('lobby-area-input');
+        const raw = inp ? inp.value.trim().toUpperCase() : '';
+        if (!raw) {
+          toast('Ingresa o genera un Código de Área', 'red');
+          if (inp) inp.focus();
+          return;
+        }
+        areaCode = raw;
+
+        if (role === 'operator') {
+          loadLocal();
+          saveLocal();
+        } else if (role === 'judge') {
+          const sess = readJudgeSession();
+          if (sess.areaCode === areaCode && sess.judgeNum === judgeNum && sess.draft) {
+            area.currentJudges[judgeNum] = sess.draft;
+          }
+          saveJudgeSession();
+        }
+
+        document.getElementById('screen-lobby').classList.add('hidden');
+        document.getElementById('screen-app').classList.remove('hidden');
+        document.getElementById('hdr-area-code').textContent = areaCode;
+        document.getElementById('app-header').classList.toggle('hidden', role === 'public' || role === 'judge');
+        document.getElementById('op-nav').classList.toggle('hidden', role !== 'operator');
+        document.getElementById('btn-hdr-ping').classList.toggle('hidden', role !== 'operator');
+
+        document.getElementById('view-operator').classList.toggle('hidden', role !== 'operator');
+        document.getElementById('view-judge').classList.toggle('hidden', role !== 'judge');
+        document.getElementById('view-public').classList.toggle('hidden', role !== 'public');
+        document.getElementById('tv-btn-exit').classList.toggle('hidden', role === 'operator');
+        judgeStep = 1;
+
+        if (role === 'operator') { switchOpTab('control'); startHost(); }
+        else { startClient(); }
+        renderAll();
+      }
+
+      function leaveArea() {
+        cleanupNetwork();
+        document.getElementById('screen-app').classList.add('hidden');
+        document.getElementById('screen-lobby').classList.remove('hidden');
+        renderLobby();
+      }
+
+      function switchOpTab(t) {
+        opTab = t;
+        document.getElementById('op-sub-control').classList.toggle('hidden', t !== 'control');
+        document.getElementById('op-sub-categories').classList.toggle('hidden', t !== 'categories');
+        document.getElementById('op-sub-ranking').classList.toggle('hidden', t !== 'ranking');
+        document.getElementById('op-sub-history').classList.toggle('hidden', t !== 'history');
+        document.getElementById('view-public').classList.toggle('hidden', t !== 'tv');
+        document.getElementById('view-operator').classList.toggle('hidden', t === 'tv');
+
+        ['control', 'categories', 'ranking', 'history', 'tv'].forEach((k) => {
+          const b = document.getElementById('tab-op-' + k);
+          if (!b) return;
+          b.className = k === t
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-paper text-ink border border-hairline whitespace-nowrap'
+            : 'px-3 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink whitespace-nowrap';
+        });
+        renderAll();
+      }
+
+      function selectCompetitor(id) {
+        area.activeCompetitorId = id;
+        area.activePoomsaeNum = 1;
+        area.currentJudges = createEmptyJudges();
+        area.currentPenalties = { time: false, boundary: false, kyeongGo: 0 };
+        area.timers.execRunning = false; area.timers.execElapsedMs = 0; area.timers.execStartTs = null;
+        judgeStep = 1;
+        sync();
+      }
+
+      function selectNextPending() {
+        const cat = getActiveCategory();
+        if (!cat) return;
+        const next = cat.competitors.find((c) => c.status !== 'done' && c.id !== area.activeCompetitorId)
+          || cat.competitors.find((c) => c.status !== 'done');
+        if (next) { selectCompetitor(next.id); toast('En tatami: ' + next.name); }
+        else { toast('Todos los competidores han sido evaluados', 'gold'); }
+      }
+
+      function saveCurrentPoomsae(advanceNext) {
+        const cat = getActiveCategory();
+        const comp = getActiveCompetitor();
+        if (!cat || !comp) { toast('Agrega o selecciona un competidor', 'red'); return; }
+        const c = computeLiveWT();
+        const poomsaeRec = {
+          poomsaeName: getCurrentPoomsaeName(),
+          finalScore: Number(c.finalScore.toFixed(2)),
+          accAvg: Number(c.accAvg.toFixed(3)),
+          presAvg: Number(c.presAvg.toFixed(3)),
+          rawSum: Number(c.rawSum.toFixed(3)),
+          penTotal: c.penTotal,
+          penalties: { ...area.currentPenalties },
+          dsq: c.dsq,
+          judges: c.judgesDetail
+        };
+
+        if (cat.poomsaeCount === 2 && area.activePoomsaeNum === 1) {
+          comp.p1 = poomsaeRec;
+          area.activePoomsaeNum = 2;
+          area.currentJudges = createEmptyJudges();
+          area.currentPenalties = { time: false, boundary: false, kyeongGo: 0 };
+          area.timers.execRunning = false; area.timers.execElapsedMs = 0; area.timers.execStartTs = null;
+          area.timers.restRemainingMs = 30000; area.timers.restRunning = true; area.timers.restEndTs = Date.now() + 30000;
+          sync();
+          toast('P1 guardado (' + poomsaeRec.finalScore.toFixed(2) + '). Descanso 30s iniciado.');
+          return;
+        }
+
+        if (cat.poomsaeCount === 1) comp.p1 = poomsaeRec;
+        else comp.p2 = poomsaeRec;
+        comp.status = 'done';
+
+        const valid = [comp.p1, cat.poomsaeCount === 2 ? comp.p2 : null].filter(Boolean);
+        const isDsq = valid.some((p) => p.dsq);
+        const cnt = valid.length || 1;
+        const historyRecord = {
+          id: 'rec_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          timestamp: new Date().toISOString(),
+          areaCode,
+          eventNum: area.config.eventNum,
+          categoryId: cat.id,
+          categoryName: cat.name,
+          mode: cat.mode,
+          numJudges: area.config.numJudges,
+          poomsaeCount: cat.poomsaeCount,
+          competitorId: comp.id,
+          code: comp.code,
+          name: comp.name,
+          club: comp.club,
+          p1: comp.p1,
+          p2: cat.poomsaeCount === 2 ? comp.p2 : null,
+          accAvg: isDsq ? 0 : valid.reduce((a, p) => a + p.accAvg, 0) / cnt,
+          presAvg: isDsq ? 0 : valid.reduce((a, p) => a + p.presAvg, 0) / cnt,
+          rawSum: isDsq ? 0 : valid.reduce((a, p) => a + p.rawSum, 0) / cnt,
+          finalScore: isDsq ? 0 : valid.reduce((a, p) => a + p.finalScore, 0) / cnt,
+          dsq: isDsq
+        };
+
+        if (!Array.isArray(area.history)) area.history = [];
+        const existingIdx = area.history.findIndex((h) => h.competitorId === comp.id && h.categoryId === cat.id);
+        if (existingIdx >= 0) area.history[existingIdx] = historyRecord;
+        else area.history.unshift(historyRecord);
+
+        sync();
+        toast(comp.name + ' guardado (' + (isDsq ? 'DSQ' : historyRecord.finalScore.toFixed(2)) + ')');
+        if (advanceNext) selectNextPending();
+      }
+
+      function exportCSV(onlyActive) {
+        const activeCat = getActiveCategory();
+        const list = (area.history || []).filter((h) => !onlyActive || (activeCat && h.categoryId === activeCat.id));
+        let csv = '\uFEFFFecha,Hora,Categoria,Modalidad,Sigla,Competidor,Club,P1,P2,Exact_Tec,Presentacion,Final,J1,J2,J3,J4,J5,J6,J7\n';
+        list.forEach((h) => {
+          const dt = new Date(h.timestamp);
+          const fecha = dt.toLocaleDateString('es-BO');
+          const hora = dt.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
+          const p1 = h.p1 ? h.p1.finalScore.toFixed(2) : '-';
+          const p2 = h.p2 ? h.p2.finalScore.toFixed(2) : '-';
+          const jSrc = (h.p2 || h.p1 || {}).judges || [];
+          const jCols = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+            const fd = jSrc.find((x) => x.j === n);
+            return fd ? '"' + fd.acc.toFixed(1) + '/' + fd.pres.toFixed(1) + '"' : '-';
+          }).join(',');
+          csv += '"' + fecha + '","' + hora + '","' + h.categoryName + '","' + h.mode + '","' + h.code + '","' + h.name + '","' + h.club + '",' + p1 + ',' + p2 + ',' + h.accAvg.toFixed(2) + ',' + h.presAvg.toFixed(2) + ',' + (h.dsq ? 'DSQ' : h.finalScore.toFixed(2)) + ',' + jCols + '\n';
+        });
+        try {
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'DojangScore_' + normalizeCode(areaCode) + (onlyActive ? '_Ranking' : '_ActaCompleta') + '.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          toast('CSV exportado');
+        } catch (e) { toast('No se pudo exportar CSV', 'red'); }
+      }
+
+      function exportJSON() {
+        try {
+          const blob = new Blob([JSON.stringify(area, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'DojangScore_' + normalizeCode(areaCode) + '_Respaldo.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          toast('Respaldo JSON descargado');
+        } catch (e) { toast('Error al exportar JSON', 'red'); }
+      }
+
+      function openActaModal(recId) {
+        const rec = (area.history || []).find((h) => h.id === recId);
+        if (!rec) return;
+        document.getElementById('acta-title').textContent = rec.code + ' · ' + rec.name + ' (' + (rec.dsq ? 'DSQ' : rec.finalScore.toFixed(2)) + ')';
+        document.getElementById('acta-sub').textContent = rec.categoryName + ' · ' + (rec.mode === 'recognized' ? 'Reconocido' : 'Freestyle') + ' · ' + new Date(rec.timestamp).toLocaleString('es-BO');
+
+        const renderPoomsaeBlock = (label, p) => {
+          if (!p) return '';
+          const rows = (p.judges || []).map((j) =>
+            '<tr class="border-b border-hairline">' +
+              '<td class="py-2 px-3 font-bold tabular">J' + j.j + '</td>' +
+              '<td class="py-2 px-3 tabular ' + (j.accDrop ? 'line-through text-muted' : 'font-bold text-ink') + '">' + j.acc.toFixed(1) + (j.accDrop ? ' (' + j.accDrop + ')' : '') + '</td>' +
+              '<td class="py-2 px-3 tabular ' + (j.presDrop ? 'line-through text-muted' : 'font-bold text-ink') + '">' + j.pres.toFixed(1) + (j.presDrop ? ' (' + j.presDrop + ')' : '') + '</td>' +
+            '</tr>'
+          ).join('');
+          return '<div class="border border-hairline rounded-xl overflow-hidden">' +
+            '<div class="bg-alabaster px-3.5 py-2 flex justify-between items-center font-bold text-ink">' +
+              '<span>' + label + ' · ' + p.poomsaeName + '</span>' +
+              '<span class="tabular">' + (p.dsq ? 'DSQ' : p.finalScore.toFixed(2)) + ' (Pen: -' + (p.penTotal || 0).toFixed(2) + ')</span>' +
+            '</div>' +
+            '<table class="w-full text-left"><thead><tr class="bg-stonewarm/60 text-[10px] uppercase text-muted"><th class="py-1.5 px-3">Juez</th><th class="py-1.5 px-3">Exact./Téc.</th><th class="py-1.5 px-3">Presentación</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+          '</div>';
+        };
+
+        document.getElementById('acta-body').innerHTML = renderPoomsaeBlock('Poomsae 1', rec.p1) + renderPoomsaeBlock('Poomsae 2', rec.p2);
+        document.getElementById('acta-modal').classList.remove('modal-hidden');
+      }
+
+      function buildShareURL() {
+        return window.location.href.split('?')[0] + '?area=' + encodeURIComponent(areaCode);
+      }
+
+      function copyText(text, msg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast(msg);
+        } catch (e) { toast('Copia manualmente: ' + text); }
+      }
+
+      function openQRModal() {
+        document.getElementById('qr-code-display').textContent = areaCode;
+        document.getElementById('qr-peers-list').textContent = getConnectedText();
+        const box = document.getElementById('qr-container');
+        const url = buildShareURL();
+        box.innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=' + encodeURIComponent(url) + '" alt="QR ' + areaCode + '" width="170" height="170" class="rounded-lg" onerror="this.outerHTML=\'<div class=\\\'p-4 text-xs font-bold text-ink\\\'>Código: ' + areaCode + '</div>\'" />';
+        document.getElementById('qr-modal').classList.remove('modal-hidden');
+      }
+
+      // =======================================================================
+      // RENDERIZADO
+      // =======================================================================
+      function renderLobby() {
+        ['operator', 'judge', 'public'].forEach((r) => {
+          const el = document.getElementById('role-btn-' + r);
+          if (!el) return;
+          el.className = r === role
+            ? 'btn-press p-4 rounded-xl border-2 border-ink bg-alabaster/70 text-left space-y-2'
+            : 'btn-press p-4 rounded-xl border border-hairline bg-paper hover:bg-alabaster/40 text-left space-y-2';
+        });
+        document.getElementById('lobby-judge-picker').classList.toggle('hidden', role !== 'judge');
+        document.getElementById('lobby-judge-grid').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) =>
+          '<button type="button" data-action="pick-lobby-judge" data-val="' + n + '" class="btn-press py-2.5 rounded-lg tabular font-bold text-xs border ' + (n === judgeNum ? 'bg-ink text-white border-ink' : 'bg-paper text-ink border-hairline') + '">J' + n + '</button>'
+        ).join('');
+        const lbl = { operator: 'Abrir Mesa de Control', judge: 'Conectar como Juez J' + judgeNum, public: 'Abrir Pantalla Visual (TV)' };
+        document.getElementById('lobby-enter-label').textContent = lbl[role];
+
+        const saved = readAreaIndex();
+        const listEl = document.getElementById('lobby-saved-list');
+        if (!saved.length) {
+          listEl.innerHTML = '<div class="px-4 py-5 text-center text-xs text-muted">No hay áreas guardadas en este dispositivo.</div>';
+        } else {
+          listEl.innerHTML = saved.map((s) =>
+            '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2"><span class="tabular font-extrabold text-xs text-ink">' + s.code + '</span><span class="text-[11px] font-semibold text-bronze">' + (s.categoriesCount || 0) + ' cat. · ' + (s.notesCount || 0) + ' notas</span></div>' +
+                '<div class="text-[11px] text-muted">' + new Date(s.updatedAt).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) + '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" data-action="open-saved-area" data-code="' + s.code + '" class="btn-press px-2.5 py-1 rounded-lg bg-ink text-white text-[11px] font-bold">Abrir</button>' +
+                '<button type="button" data-action="delete-saved-area" data-code="' + s.code + '" class="btn-press px-2 py-1 rounded-lg bg-paper border border-hairline text-muted hover:text-crimson text-[11px] font-bold">✕</button>' +
+              '</div>' +
+            '</div>'
+          ).join('');
+        }
+      }
+
+      function seg(id, act, cls) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all ' + (act ? (cls || 'bg-paper text-ink border border-hairline') : 'text-muted hover:text-ink');
+      }
+
+      function renderAll() {
+        if (role === 'operator') {
+          renderCategoryQuickBar();
+          renderOperator();
+          if (opTab === 'categories') renderCategoriesTab();
+          if (opTab === 'ranking') renderRankingTab();
+          if (opTab === 'history') renderHistoryTab();
+          if (opTab === 'tv') renderPublicTV();
+        } else if (role === 'judge') {
+          renderJudgePad(document.getElementById('judge-standalone-mount'));
+        } else if (role === 'public') {
+          renderPublicTV();
+        }
+        tickTimers();
+      }
+
+      function renderCategoryQuickBar() {
+        const cat = getActiveCategory();
+        const sel = document.getElementById('sel-active-category');
+        const badges = document.getElementById('hdr-cat-poomsaes-badges');
+        if (!cat) {
+          if (sel) sel.innerHTML = '<option value="">Sin categorías (Importar CSV o Crear)</option>';
+          if (badges) badges.innerHTML = '';
+          return;
+        }
+        if (sel) {
+          sel.innerHTML = area.categories.map((c) => {
+            const done = c.competitors.filter((x) => x.status === 'done').length;
+            return '<option value="' + c.id + '"' + (c.id === cat.id ? ' selected' : '') + '>' + c.name + ' (' + done + '/' + c.competitors.length + ')</option>';
+          }).join('');
+        }
+        if (badges) {
+          badges.innerHTML =
+            (cat.poomsae1 ? '<span class="px-2 py-1 rounded-lg bg-paper border border-hairline text-[11px] font-bold text-ink">P1: ' + cat.poomsae1 + '</span>' : '') +
+            (cat.poomsaeCount === 2 && cat.poomsae2 ? '<span class="px-2 py-1 rounded-lg bg-paper border border-hairline text-[11px] font-bold text-ink">P2: ' + cat.poomsae2 + '</span>' : '');
+        }
+      }
+
+      function renderOperator() {
+        const cat = getActiveCategory();
+        document.getElementById('op-empty-state').classList.toggle('hidden', !!cat);
+        document.getElementById('op-active-workspace').classList.toggle('hidden', !cat);
+        if (!cat) return;
+
+        const cfg = area.config;
+        const isRec = cat.mode === 'recognized';
+
+        seg('cfg-mode-recognized', isRec);
+        seg('cfg-mode-freestyle', !isRec);
+        [3, 5, 7].forEach((n) => seg('cfg-j-' + n, cfg.numJudges === n));
+        [1, 2].forEach((n) => seg('cfg-pc-' + n, cat.poomsaeCount === n));
+        seg('cfg-tv-tatami', area.tvView === 'tatami');
+        seg('cfg-tv-podium', area.tvView === 'podium');
+        [1, 2].forEach((n) => seg('btn-pnum-' + n, area.activePoomsaeNum === n));
+        document.getElementById('op-pnum-wrap').classList.toggle('hidden', cat.poomsaeCount === 1);
+        document.getElementById('wrap-cat-p2').classList.toggle('hidden', cat.poomsaeCount === 1);
+
+        const evInp = document.getElementById('inp-event-num');
+        if (document.activeElement !== evInp) evInp.value = cfg.eventNum;
+        const p1Inp = document.getElementById('inp-cat-p1');
+        if (document.activeElement !== p1Inp) p1Inp.value = cat.poomsae1 || '';
+        const p2Inp = document.getElementById('inp-cat-p2');
+        if (document.activeElement !== p2Inp) p2Inp.value = cat.poomsae2 || '';
+
+        const doneCount = cat.competitors.filter((c) => c.status === 'done').length;
+        document.getElementById('op-queue-progress').textContent = doneCount + ' / ' + cat.competitors.length + ' evaluados';
+
+        const qEl = document.getElementById('op-queue-list');
+        if (!cat.competitors.length) {
+          qEl.innerHTML = '<div class="p-4 text-center text-xs text-muted">Sin competidores en esta categoría.</div>';
+        } else {
+          qEl.innerHTML = cat.competitors.map((c, idx) => {
+            const isAct = c.id === area.activeCompetitorId;
+            const hist = (area.history || []).find((h) => h.competitorId === c.id && h.categoryId === cat.id);
+            return '<div class="px-3 py-2.5 flex items-center justify-between gap-2 ' + (isAct ? 'bg-bronzeSoft' : 'hover:bg-paper') + '">' +
+              '<div data-action="select-comp" data-id="' + c.id + '" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">' +
+                '<span class="tabular text-[11px] font-bold text-muted w-4">' + (idx + 1) + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded bg-ink text-white tabular text-[10px] font-bold">' + c.code + '</span>' +
+                '<div class="truncate"><div class="text-xs font-bold text-ink truncate">' + c.name + '</div><div class="text-[10px] text-muted truncate">' + (c.club || '') + '</div></div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                (hist
+                  ? '<span class="tabular text-xs font-extrabold mr-1 ' + (hist.dsq ? 'text-crimson' : 'text-pine') + '">' + (hist.dsq ? 'DSQ' : hist.finalScore.toFixed(2)) + '</span>'
+                  : '') +
+                '<button type="button" data-action="move-comp" data-id="' + c.id + '" data-dir="-1" class="px-1.5 py-0.5 rounded bg-paper border border-hairline text-[10px] font-bold text-muted hover:text-ink" title="Subir">↑</button>' +
+                '<button type="button" data-action="move-comp" data-id="' + c.id + '" data-dir="1" class="px-1.5 py-0.5 rounded bg-paper border border-hairline text-[10px] font-bold text-muted hover:text-ink" title="Bajar">↓</button>' +
+                '<button type="button" data-action="delete-comp" data-id="' + c.id + '" class="px-1.5 py-0.5 rounded bg-paper border border-hairline text-[10px] font-bold text-muted hover:text-crimson" title="Eliminar">✕</button>' +
+              '</div></div>';
+          }).join('');
+        }
+
+        document.getElementById('btn-pen-time').className = 'btn-press p-2.5 rounded-xl border text-left ' + (area.currentPenalties.time ? 'bg-crimsonSoft border-crimson text-crimson' : 'bg-alabaster border-hairline text-muted');
+        document.getElementById('btn-pen-boundary').className = 'btn-press p-2.5 rounded-xl border text-left ' + (area.currentPenalties.boundary ? 'bg-crimsonSoft border-crimson text-crimson' : 'bg-alabaster border-hairline text-muted');
+        [0, 1, 2].forEach((k) => seg('btn-kg-' + k, area.currentPenalties.kyeongGo === k, k === 2 ? 'bg-crimson text-white' : k === 1 ? 'bg-bronze text-white' : 'bg-ink text-white'));
+
+        const activeComp = getActiveCompetitor();
+        document.getElementById('op-active-comp-title').textContent = activeComp ? activeComp.code + ' · ' + activeComp.name + (activeComp.club ? ' (' + activeComp.club + ')' : '') : 'Sin competidor';
+
+        const liveBtn = document.getElementById('btn-live-tv');
+        liveBtn.textContent = cfg.showLiveTV ? 'TV en vivo: Sí' : 'TV en vivo: Oculto';
+        liveBtn.className = cfg.showLiveTV
+          ? 'btn-press px-2.5 py-1 rounded-lg border border-pine/30 bg-pineSoft text-pine text-xs font-bold'
+          : 'btn-press px-2.5 py-1 rounded-lg border border-hairline bg-alabaster text-muted text-xs font-bold';
+
+        const calc = computeLiveWT();
+        document.getElementById('op-submitted-pill').textContent = calc.submittedCount + ' / ' + cfg.numJudges + ' enviados';
+        document.getElementById('op-lbl-acc').textContent = isRec ? 'Exactitud (4.0)' : 'Técnica (6.0)';
+        document.getElementById('op-lbl-pres').textContent = isRec ? 'Presentación (6.0)' : 'Presentación (4.0)';
+        document.getElementById('op-val-acc').textContent = calc.accAvg.toFixed(2);
+        document.getElementById('op-val-pres').textContent = calc.presAvg.toFixed(2);
+        document.getElementById('op-val-pen').textContent = calc.dsq ? 'DSQ' : '-' + calc.penTotal.toFixed(2);
+        document.getElementById('op-val-final').textContent = calc.dsq ? '0.00' : calc.finalScore.toFixed(2);
+
+        const proj = getLiveProjection(calc);
+        document.getElementById('op-proj-text').textContent = proj.text;
+        document.getElementById('op-p1p2-info').textContent = (cat.poomsaeCount === 2 && activeComp)
+          ? 'P1: ' + (activeComp.p1 ? activeComp.p1.finalScore.toFixed(2) : '—') + ' · P2: ' + (activeComp.p2 ? activeComp.p2.finalScore.toFixed(2) : '—')
+          : '';
+        document.getElementById('btn-save-poomsae').textContent = (cat.poomsaeCount === 2 && area.activePoomsaeNum === 1) ? 'Guardar P1 → Descanso' : 'Guardar Puntuación';
+        document.getElementById('op-formula-desc').textContent = cfg.numJudges === 3 ? '3 jueces: promedio directo' : cfg.numJudges + ' jueces: descarte separado MAX/MIN';
+
+        let html = '';
+        for (let i = 1; i <= cfg.numJudges; i++) {
+          const j = area.currentJudges[i] || defaultJudge(i);
+          const s = calc.scores[i - 1];
+          const online = isJudgeOnline(i);
+          const aDrop = (i - 1) === calc.dAccMin ? 'MIN' : (i - 1) === calc.dAccMax ? 'MAX' : '';
+          const pDrop = (i - 1) === calc.dPresMin ? 'MIN' : (i - 1) === calc.dPresMax ? 'MAX' : '';
+          html += '<div class="p-3 rounded-xl border ' + (j.submitted ? 'border-pine/40 bg-pineSoft/50' : 'border-hairline bg-alabaster/60') + ' space-y-1.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ' + (online ? 'bg-pine' : 'bg-hairlineDark') + '"></span><span class="tabular font-bold text-xs text-ink">J' + i + '</span></div>' +
+              '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + (j.submitted ? 'bg-pineSoft text-pine' : 'bg-stonewarm text-muted') + '">' + (j.submitted ? 'Enviado' : 'En vivo') + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between text-xs pt-1 border-t border-hairline/60">' +
+              '<span class="text-muted">' + (isRec ? 'Exact.' : 'Téc.') + '</span>' +
+              '<span class="tabular font-bold ' + (aDrop ? 'line-through text-muted/60' : 'text-ink') + '">' + s.acc.toFixed(1) + (aDrop ? ' <span class="text-[9px] bg-stonewarm px-1 rounded">' + aDrop + '</span>' : '') + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between text-xs">' +
+              '<span class="text-muted">Pres.</span>' +
+              '<span class="tabular font-bold ' + (pDrop ? 'line-through text-muted/60' : 'text-ink') + '">' + s.pres.toFixed(1) + (pDrop ? ' <span class="text-[9px] bg-stonewarm px-1 rounded">' + pDrop + '</span>' : '') + '</span>' +
+            '</div>' +
+            (j.submitted ? '<button type="button" data-action="unlock-judge" data-val="' + i + '" class="btn-press w-full py-1 rounded-lg bg-paper border border-hairline text-[11px] font-semibold text-ink">Desbloquear</button>' : '') +
+          '</div>';
+        }
+        document.getElementById('op-judges-matrix').innerHTML = html;
+      }
+
+      function renderCategoriesTab() {
+        const activeCat = getActiveCategory();
+        const grid = document.getElementById('categories-grid');
+        if (!area.categories.length) {
+          grid.innerHTML = '<div class="md:col-span-2 lg:col-span-3 card rounded-2xl p-8 text-center text-xs text-muted">Aún no hay categorías creadas. Importa un CSV o crea una arriba.</div>';
+          return;
+        }
+        grid.innerHTML = area.categories.map((c) => {
+          const isAct = activeCat && c.id === activeCat.id;
+          const total = c.competitors.length;
+          const done = c.competitors.filter((x) => x.status === 'done').length;
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          const stateLbl = isAct ? 'En Tatami' : (total > 0 && done === total ? 'Completada' : 'Pendiente');
+          const stateCls = isAct ? 'bg-bronzeSoft text-bronze border-bronze/30' : (total > 0 && done === total ? 'bg-pineSoft text-pine border-pine/20' : 'bg-alabaster text-muted border-hairline');
+
+          return '<div class="card rounded-2xl p-5 flex flex-col justify-between gap-4 ' + (isAct ? 'border-2 border-ink' : '') + '">' +
+            '<div class="space-y-2.5">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="text-sm font-extrabold text-ink leading-snug">' + c.name + '</div>' +
+                '<span class="px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase shrink-0 ' + stateCls + '">' + stateLbl + '</span>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded bg-alabaster border border-hairline text-[10px] font-bold text-muted">' + (c.mode === 'freestyle' ? 'Freestyle' : 'Reconocido') + '</span>' +
+                (c.poomsae1 ? '<span class="px-2 py-0.5 rounded bg-bronzeSoft text-bronze text-[10px] font-bold">P1: ' + c.poomsae1 + '</span>' : '') +
+                (c.poomsaeCount === 2 && c.poomsae2 ? '<span class="px-2 py-0.5 rounded bg-stonewarm text-ink text-[10px] font-bold">P2: ' + c.poomsae2 + '</span>' : '') +
+              '</div>' +
+              '<div class="space-y-1 pt-1">' +
+                '<div class="flex justify-between text-[11px] font-semibold text-muted"><span>Progreso</span><span class="tabular">' + done + ' / ' + total + ' competidores</span></div>' +
+                '<div class="w-full h-2 rounded-full bg-alabaster overflow-hidden border border-hairline"><div class="h-full bg-bronze transition-all" style="width:' + pct + '%"></div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 pt-2 border-t border-hairline">' +
+              '<button type="button" data-action="activate-category" data-id="' + c.id + '" class="btn-press flex-1 py-2 rounded-xl ' + (isAct ? 'bg-alabaster text-ink border border-hairline' : 'bg-ink hover:bg-graphite text-white') + ' text-xs font-bold">' + (isAct ? 'Ir al Control' : 'Activar en Tatami') + '</button>' +
+              '<button type="button" data-action="delete-category" data-id="' + c.id + '" class="btn-press px-3 py-2 rounded-xl bg-paper hover:bg-crimsonSoft border border-hairline text-muted hover:text-crimson text-xs font-bold">✕</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderRankingTab() {
+        const activeCat = getActiveCategory();
+        const sel = document.getElementById('rank-cat-filter');
+        if (sel) {
+          sel.innerHTML =
+            (activeCat ? '<option value="__CURRENT__"' + (rankCatFilter === '__CURRENT__' ? ' selected' : '') + '>Categoría activa (' + activeCat.name + ')</option>' : '') +
+            '<option value="__ALL__"' + (rankCatFilter === '__ALL__' || !activeCat ? ' selected' : '') + '>Todas las categorías (' + (area.history || []).length + ')</option>' +
+            area.categories.filter((c) => !activeCat || c.id !== activeCat.id).map((c) =>
+              '<option value="' + c.id + '"' + (rankCatFilter === c.id ? ' selected' : '') + '>' + c.name + '</option>'
+            ).join('');
+        }
+
+        const ranked = getRankingFromHistory(activeCat ? rankCatFilter : '__ALL__');
+        const medals = [
+          { lbl: '1.º LUGAR · ORO', border: 'border-t-4 border-t-gold', badge: 'bg-gold/15 text-bronze' },
+          { lbl: '2.º LUGAR · PLATA', border: 'border-t-4 border-t-silver', badge: 'bg-silver/20 text-muted' },
+          { lbl: '3.º LUGAR · BRONCE', border: 'border-t-4 border-t-medalBronze', badge: 'bg-bronze/15 text-bronze' }
+        ];
+
+        document.getElementById('op-podium-cards').innerHTML = medals.map((m, i) => {
+          const it = ranked[i];
+          return '<div class="card rounded-2xl p-5 ' + m.border + ' space-y-2">' +
+            '<span class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider ' + m.badge + '">' + m.lbl + '</span>' +
+            (it
+              ? '<div class="flex items-baseline justify-between gap-2 pt-1"><div class="truncate"><div class="text-base font-extrabold text-ink truncate">' + it.rec.code + ' · ' + it.rec.name + '</div><div class="text-xs text-muted truncate">' + it.rec.club + '</div></div><div class="text-3xl font-bold tabular text-ink">' + (it.sum.dsq ? 'DSQ' : it.sum.finalScore.toFixed(2)) + '</div></div>' +
+                '<div class="text-[11px] tabular text-muted pt-1 border-t border-hairline flex justify-between"><span>' + (it.rec.mode === 'recognized' ? 'Exact.' : 'Téc.') + ' ' + it.sum.accAvg.toFixed(2) + ' · Pres. ' + it.sum.presAvg.toFixed(2) + '</span><span class="font-semibold text-bronze">' + (it.tieReason || '') + '</span></div>'
+              : '<div class="py-4 text-xs text-muted italic">Puesto disponible</div>') +
+          '</div>';
+        }).join('');
+
+        const tbody = document.getElementById('ranking-tbody');
+        if (!ranked.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-xs text-muted">Sin puntuaciones registradas.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ranked.map((it, idx) => {
+          const pos = idx + 1;
+          const p1 = it.rec.p1 ? it.rec.p1.finalScore.toFixed(2) : '—';
+          const p2 = it.rec.p2 ? it.rec.p2.finalScore.toFixed(2) : null;
+          return '<tr class="hover:bg-alabaster/60">' +
+            '<td class="py-3 px-4 tabular font-extrabold ' + (pos === 1 ? 'text-gold' : pos === 2 ? 'text-muted' : pos === 3 ? 'text-bronze' : 'text-ink') + '">' + pos + '.º</td>' +
+            '<td class="py-3 px-4"><div class="font-bold text-ink">' + it.rec.code + ' · ' + it.rec.name + '</div><div class="text-[11px] text-muted">' + it.rec.club + '</div></td>' +
+            '<td class="py-3 px-4 text-xs text-muted">' + it.rec.categoryName + '</td>' +
+            '<td class="py-3 px-4 text-right tabular text-xs text-muted">' + (p2 !== null ? p1 + ' / ' + p2 : p1) + '</td>' +
+            '<td class="py-3 px-4 text-right tabular text-xs text-muted">' + it.sum.accAvg.toFixed(2) + '</td>' +
+            '<td class="py-3 px-4 text-right tabular text-xs text-muted">' + it.sum.presAvg.toFixed(2) + '</td>' +
+            '<td class="py-3 px-4 text-right tabular font-bold text-base ' + (it.sum.dsq ? 'text-crimson' : 'text-ink') + '">' + (it.sum.dsq ? 'DSQ' : it.sum.finalScore.toFixed(2)) + '</td>' +
+            '<td class="py-3 px-4">' + (it.tieReason ? '<span class="px-2 py-0.5 rounded bg-bronzeSoft text-bronze text-[11px] font-semibold">' + it.tieReason + '</span>' : '<span class="text-xs text-muted">—</span>') + '</td>' +
+            '<td class="py-3 px-4 text-right whitespace-nowrap"><button type="button" data-action="view-acta" data-id="' + it.rec.id + '" class="text-xs font-bold text-bronze hover:underline">Ver Acta</button></td></tr>';
+        }).join('');
+      }
+
+      function renderHistoryTab() {
+        const list = area.history || [];
+        document.getElementById('hist-summary-sub').textContent = list.length + ' puntuaciones guardadas en ' + areaCode + '.';
+        const tbody = document.getElementById('history-tbody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-xs text-muted">No hay puntuaciones guardadas todavía.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((h) => {
+          const dt = new Date(h.timestamp);
+          const p1 = h.p1 ? h.p1.finalScore.toFixed(2) : '—';
+          const p2 = h.p2 ? h.p2.finalScore.toFixed(2) : null;
+          return '<tr class="hover:bg-alabaster/60">' +
+            '<td class="py-3 px-4 tabular text-xs text-muted whitespace-nowrap">' + dt.toLocaleDateString('es-BO') + ' ' + dt.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) + '</td>' +
+            '<td class="py-3 px-4"><div class="text-xs font-bold text-ink">' + h.categoryName + '</div><div class="text-[11px] text-muted">' + (h.mode === 'recognized' ? 'Reconocido' : 'Freestyle') + ' · ' + h.numJudges + ' jueces</div></td>' +
+            '<td class="py-3 px-4"><div class="font-bold text-ink">' + h.code + ' · ' + h.name + '</div><div class="text-[11px] text-muted">' + h.club + '</div></td>' +
+            '<td class="py-3 px-4 text-right tabular text-xs text-muted">' + (p2 !== null ? p1 + ' / ' + p2 : p1) + '</td>' +
+            '<td class="py-3 px-4 text-right tabular font-bold text-base ' + (h.dsq ? 'text-crimson' : 'text-ink') + '">' + (h.dsq ? 'DSQ' : h.finalScore.toFixed(2)) + '</td>' +
+            '<td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">' +
+              '<button type="button" data-action="view-acta" data-id="' + h.id + '" class="text-xs font-bold text-bronze hover:underline">Acta J1–J7</button>' +
+              '<button type="button" data-action="delete-history" data-id="' + h.id + '" class="text-xs font-semibold text-muted hover:text-crimson">Eliminar</button>' +
+            '</td></tr>';
+        }).join('');
+      }
+
+      // =======================================================================
+      // RENDER MANDO DE JUECES (100dvh · PALETA DEL SISTEMA · CERO AZUL)
+      // =======================================================================
+      function renderJudgePad(mountEl) {
+        if (!mountEl) return;
+        const cat = getActiveCategory();
+        const j = area.currentJudges[judgeNum] || defaultJudge(judgeNum);
+        const mode = cat ? cat.mode : 'recognized';
+        const isRec = mode === 'recognized';
+        const comp = getActiveCompetitor();
+        const s = getJudgeBlocks(j, mode);
+        const poomsaeNow = getCurrentPoomsaeName();
+
+        const turnKey = (cat ? cat.id : 'none') + '_' + area.activeCompetitorId + '_' + area.activePoomsaeNum + '_' + mode + '_' + (j.submitted ? 'sub' : 'open');
+        if (lastJudgeTurnKey && lastJudgeTurnKey !== turnKey) {
+          if (!j.submitted && (lastJudgeTurnKey.endsWith('_sub') || !turnKey.startsWith(lastJudgeTurnKey.split('_').slice(0, 4).join('_')))) {
+            judgeStep = 1;
+          }
+        }
+        lastJudgeTurnKey = turnKey;
+
+        const stepTitle = isRec
+          ? (judgeStep === 1 ? 'Exactitud' : 'Presentación')
+          : (judgeStep === 1 ? 'Habilidades Técnicas' : 'Presentación Freestyle');
+        const connLbl = connStatus === 'connected' ? 'En línea' : 'Reconectando';
+        const compShort = comp ? comp.code + ' · ' + comp.name : 'Esperando competidor';
+        const catName = cat ? cat.name : areaCode;
+
+        const sliderCard = (label, field, idx, val, maxVal) => {
+          return '<div class="bg-paper border border-hairline rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-3 shadow-sm">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-sm sm:text-base font-bold text-ink leading-tight">' + label + '</span>' +
+              '<span data-slider-val="' + field + '-' + idx + '" class="px-3 py-1 rounded-full bg-bronze text-white tabular font-bold text-sm shrink-0">' + val.toFixed(1) + '</span>' +
+            '</div>' +
+            '<input type="range" class="jpad-range" data-slider-field="' + field + '" data-slider-idx="' + idx + '" data-slider-max="' + maxVal + '" min="0" max="' + maxVal + '" step="0.1" value="' + val.toFixed(1) + '" />' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<button type="button" data-action="judge-step-slider" data-field="' + field + '" data-idx="' + idx + '" data-max="' + maxVal + '" data-delta="-0.1" class="btn-press flex-1 py-2 rounded-lg bg-stonewarm hover:bg-hairlineDark/40 border border-hairlineDark text-ink font-extrabold text-base tabular">-0.1</button>' +
+              '<button type="button" data-action="judge-step-slider" data-field="' + field + '" data-idx="' + idx + '" data-max="' + maxVal + '" data-delta="0.1" class="btn-press flex-1 py-2 rounded-lg bg-stonewarm hover:bg-hairlineDark/40 border border-hairlineDark text-ink font-extrabold text-base tabular">+0.1</button>' +
+            '</div>' +
+          '</div>';
+        };
+
+        const topBar = '<header class="bg-ink text-alabaster px-3 sm:px-5 h-12 sm:h-14 flex items-center justify-between shrink-0 border-b border-bronze/40">' +
+          '<div class="flex items-center gap-2 min-w-[115px]">' +
+            '<button type="button" data-action="open-help" aria-label="Ayuda" class="btn-press w-7 h-7 rounded-full bg-alabaster text-ink font-extrabold text-sm flex items-center justify-center">?</button>' +
+            (!j.submitted && judgeStep === 2
+              ? '<button type="button" data-action="judge-go-step" data-step="1" class="btn-press px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-alabaster text-xs font-bold whitespace-nowrap">← ' + (isRec ? 'Exactitud' : 'Técnica') + '</button>'
+              : '') +
+          '</div>' +
+          '<div class="text-center min-w-0 px-2">' +
+            '<div class="text-base sm:text-xl font-bold tracking-tight leading-tight truncate">' + (j.submitted ? 'Puntuación Enviada' : stepTitle) + '</div>' +
+            '<div class="text-[10px] sm:text-[11px] font-semibold truncate"><span class="text-obsbronze">J' + judgeNum + ' · ' + catName + '</span> · <span class="text-alabaster/75">' + connLbl + '</span></div>' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2 min-w-[115px]">' +
+            '<button type="button" data-action="fullscreen-judge" aria-label="Pantalla completa" class="btn-press p-1.5 rounded-lg hover:bg-white/10 text-alabaster">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>' +
+            '</button>' +
+            '<button type="button" data-action="leave-area" aria-label="Inicio" class="btn-press p-1.5 rounded-lg hover:bg-white/10 text-alabaster">' +
+              '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</header>';
+
+        if (j.submitted) {
+          mountEl.innerHTML = '<div class="w-full h-full flex flex-col bg-alabaster">' + topBar +
+            '<div class="flex-1 flex items-center justify-center p-5">' +
+              '<div class="bg-paper border border-hairline rounded-2xl p-7 sm:p-10 max-w-md w-full text-center space-y-4 shadow-sm">' +
+                '<div class="w-14 h-14 rounded-full bg-pineSoft text-pine flex items-center justify-center mx-auto font-black text-2xl border border-pine/20">✓</div>' +
+                '<h3 class="text-xl sm:text-2xl font-extrabold text-ink">Puntuación enviada</h3>' +
+                '<div class="py-3 px-4 rounded-xl bg-alabaster border border-hairline flex items-center justify-around tabular">' +
+                  '<div><div class="text-[11px] font-bold uppercase text-muted">' + (isRec ? 'Exactitud' : 'Técnica') + '</div><div class="text-2xl font-bold text-ink">' + s.acc.toFixed(1) + '</div></div>' +
+                  '<div class="text-xl font-bold text-muted">+</div>' +
+                  '<div><div class="text-[11px] font-bold uppercase text-muted">Presentación</div><div class="text-2xl font-bold text-ink">' + s.pres.toFixed(1) + '</div></div>' +
+                  '<div class="text-xl font-bold text-muted">=</div>' +
+                  '<div><div class="text-[11px] font-bold uppercase text-bronze">Total</div><div class="text-2xl font-extrabold text-ink">' + (s.acc + s.pres).toFixed(1) + '</div></div>' +
+                '</div>' +
+                '<p class="text-xs sm:text-sm text-muted">Esperando siguiente turno o desbloqueo desde la Mesa de Control.</p>' +
+                '<button type="button" data-action="open-judge-hist" class="btn-press w-full py-2.5 rounded-xl bg-alabaster hover:bg-stonewarm border border-hairline text-ink text-xs font-bold">Mis envíos</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+          return;
+        }
+
+        const submitBar = '<div class="px-2.5 sm:px-3.5 pt-2.5 shrink-0">' +
+          (judgeStep === 1
+            ? '<button type="button" data-action="judge-go-step" data-step="2" class="btn-press w-full py-3 rounded-xl bg-ink hover:bg-graphite text-white font-bold text-base tracking-wide border border-bronze/40">Siguiente: Presentación →</button>'
+            : '<button type="button" data-action="judge-submit" class="btn-press w-full py-3 rounded-xl bg-pine hover:bg-pine/90 text-white font-bold text-base tracking-wide">Enviar Puntuación Final</button>') +
+        '</div>';
+
+        let body = '';
+        if (isRec && judgeStep === 1) {
+          body = '<div class="flex-1 p-2.5 sm:p-3.5 grid grid-cols-3 gap-2.5 sm:gap-3.5 min-h-0">' +
+            '<div class="flex flex-col gap-2.5 sm:gap-3.5 h-full">' +
+              '<button type="button" data-action="judge-acc" data-delta="0.3" class="btn-press flex-1 rounded-2xl bg-stonewarm hover:bg-paper border-2 border-hairlineDark text-ink font-bold flex flex-col items-center justify-center">' +
+                '<span class="tabular text-3xl sm:text-5xl">+0.3</span>' +
+                '<span class="text-[11px] font-semibold text-pine mt-1">Corregir mayor</span>' +
+              '</button>' +
+              '<button type="button" data-action="judge-acc" data-delta="-0.3" class="btn-press flex-1 rounded-2xl bg-crimson text-white font-bold flex flex-col items-center justify-center">' +
+                '<span class="tabular text-3xl sm:text-5xl">-0.3</span>' +
+                '<span class="text-[11px] font-semibold text-white/85 mt-1">Error mayor</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="bg-paper rounded-2xl border border-hairline flex flex-col items-center justify-between p-3 text-center shadow-sm">' +
+              '<div class="text-[11px] sm:text-xs font-bold text-bronze truncate max-w-full">' + compShort + '</div>' +
+              '<div class="my-auto">' +
+                '<div id="jpad-acc-big" class="text-6xl sm:text-8xl font-bold tabular text-ink tracking-tight leading-none">' + s.acc.toFixed(1) + '</div>' +
+                '<div class="text-[10px] sm:text-[11px] font-semibold text-muted uppercase tracking-wider mt-2">P' + area.activePoomsaeNum + ' · ' + poomsaeNow + '</div>' +
+              '</div>' +
+              '<div class="w-full grid grid-cols-2 gap-1.5 pt-2">' +
+                '<button type="button" data-action="judge-acc" data-delta="-0.6" class="btn-press py-2 px-1 rounded-lg bg-crimsonSoft border border-crimson/30 text-crimson text-[10px] sm:text-xs font-bold">-0.6 Reinicio</button>' +
+                '<button type="button" data-action="judge-acc-undo" class="btn-press py-2 px-1 rounded-lg bg-stonewarm border border-hairlineDark text-ink text-[10px] sm:text-xs font-bold">Deshacer</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-col gap-2.5 sm:gap-3.5 h-full">' +
+              '<button type="button" data-action="judge-acc" data-delta="0.1" class="btn-press flex-1 rounded-2xl bg-stonewarm hover:bg-paper border-2 border-hairlineDark text-ink font-bold flex flex-col items-center justify-center">' +
+                '<span class="tabular text-3xl sm:text-5xl">+0.1</span>' +
+                '<span class="text-[11px] font-semibold text-pine mt-1">Corregir menor</span>' +
+              '</button>' +
+              '<button type="button" data-action="judge-acc" data-delta="-0.1" class="btn-press flex-1 rounded-2xl bg-graphite text-white font-bold flex flex-col items-center justify-center">' +
+                '<span class="tabular text-3xl sm:text-5xl">-0.1</span>' +
+                '<span class="text-[11px] font-semibold text-white/80 mt-1">Error menor</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        } else if (isRec && judgeStep === 2) {
+          body = '<div class="flex-1 p-2.5 sm:p-3.5 flex flex-col gap-2.5 sm:gap-3.5 min-h-0 overflow-y-auto">' +
+            '<div class="flex-1 min-h-[120px] bg-paper border border-hairline rounded-2xl flex flex-col items-center justify-center p-4 shadow-sm">' +
+              '<div class="text-[11px] font-bold uppercase tracking-wider text-bronze mb-1">Presentación (Máx. 6.0)</div>' +
+              '<div id="jpad-big-sum" class="text-6xl sm:text-8xl font-bold tabular text-ink leading-none">' + s.pres.toFixed(1) + '</div>' +
+              '<div id="jpad-total-proj" class="text-xs font-bold tabular text-muted mt-2">Exactitud ' + s.acc.toFixed(1) + ' + Presentación ' + s.pres.toFixed(1) + ' = ' + (s.acc + s.pres).toFixed(1) + '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0">' +
+              REC_PRES.map((lbl, i) => sliderCard(lbl, 'pres', i, j.pres[i], 2.0)).join('') +
+            '</div>' +
+          '</div>';
+        } else if (!isRec && judgeStep === 1) {
+          body = '<div class="flex-1 p-2.5 sm:p-3.5 flex flex-col gap-2.5 min-h-0 overflow-y-auto">' +
+            '<div class="bg-paper border border-hairline rounded-2xl py-4 sm:py-5 flex flex-col items-center justify-center shrink-0 shadow-sm">' +
+              '<div class="text-[11px] font-bold uppercase tracking-wider text-bronze mb-1">Habilidades Técnicas (Máx. 6.0)</div>' +
+              '<div id="jpad-big-sum" class="text-5xl sm:text-7xl font-bold tabular text-ink leading-none">' + s.acc.toFixed(1) + '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
+              FREE_TECH.map((lbl, i) => sliderCard(lbl, 'tech', i, j.tech[i], 1.0)).join('') +
+            '</div>' +
+          '</div>';
+        } else {
+          body = '<div class="flex-1 p-2.5 sm:p-3.5 flex flex-col gap-2.5 min-h-0 overflow-y-auto">' +
+            '<div class="flex-1 min-h-[120px] bg-paper border border-hairline rounded-2xl flex flex-col items-center justify-center p-4 shadow-sm">' +
+              '<div class="text-[11px] font-bold uppercase tracking-wider text-bronze mb-1">Presentación Freestyle (Máx. 4.0)</div>' +
+              '<div id="jpad-big-sum" class="text-6xl sm:text-8xl font-bold tabular text-ink leading-none">' + s.pres.toFixed(1) + '</div>' +
+              '<div id="jpad-total-proj" class="text-xs font-bold tabular text-muted mt-2">Técnica ' + s.acc.toFixed(1) + ' + Presentación ' + s.pres.toFixed(1) + ' = ' + (s.acc + s.pres).toFixed(1) + '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">' +
+              FREE_PRES.map((lbl, i) => sliderCard(lbl, 'fPres', i, j.fPres[i], 1.0)).join('') +
+            '</div>' +
+          '</div>';
+        }
+
+        mountEl.innerHTML = '<div class="w-full h-full flex flex-col bg-alabaster">' + topBar + submitBar + body + '</div>';
+      }
+
+      // =======================================================================
+      // RENDER PANTALLA VISUAL / TV
+      // =======================================================================
+      function renderPublicTV() {
+        const cat = getActiveCategory();
+        const cfg = area.config;
+        const isRec = !cat || cat.mode === 'recognized';
+        document.getElementById('tv-event-num').textContent = cfg.eventNum || '001';
+        document.getElementById('tv-category').textContent = cat ? cat.name : 'ESPERANDO CATEGORÍA';
+        document.getElementById('tv-poomsae-display').textContent = cat ? area.activePoomsaeNum + ' - ' + getCurrentPoomsaeName() : '—';
+        document.getElementById('tv-mode-tag').textContent = isRec ? 'Reconocido' : 'Freestyle';
+
+        const isPodium = area.tvView === 'podium';
+        document.getElementById('tv-stage-tatami').classList.toggle('hidden', isPodium);
+        document.getElementById('tv-stage-podium').classList.toggle('hidden', !isPodium);
+
+        const ranked = getRankingFromHistory('__CURRENT__');
+
+        if (isPodium) {
+          const slots = [
+            { idx: 1, title: '2.º · PLATA', h: 'md:min-h-[210px]', ring: 'border-silver/60', accent: 'text-silver', bg: 'bg-obscard' },
+            { idx: 0, title: '1.º · ORO', h: 'md:min-h-[260px]', ring: 'border-gold', accent: 'text-gold', bg: 'bg-gradient-to-b from-amber-500/15 to-obscard' },
+            { idx: 2, title: '3.º · BRONCE', h: 'md:min-h-[185px]', ring: 'border-medalBronze/70', accent: 'text-medalBronze', bg: 'bg-obscard' }
+          ];
+          document.getElementById('tv-podium-stage').innerHTML = slots.map((s) => {
+            const it = ranked[s.idx];
+            return '<div class="rounded-3xl ' + s.bg + ' border-2 ' + s.ring + ' p-6 flex flex-col justify-between text-center ' + s.h + '">' +
+              '<div class="text-xs font-extrabold uppercase tracking-widest ' + s.accent + '">' + s.title + '</div>' +
+              (it
+                ? '<div class="my-3 space-y-1"><div class="text-3xl sm:text-4xl font-black text-white">' + it.rec.code + '</div><div class="text-lg sm:text-xl font-extrabold text-white/95 truncate">' + it.rec.name + '</div><div class="text-xs text-white/55 truncate">' + it.rec.club + '</div></div>' +
+                  '<div class="pt-3 border-t border-white/10"><div class="text-4xl sm:text-5xl font-bold tabular text-white">' + (it.sum.dsq ? 'DSQ' : it.sum.finalScore.toFixed(2)) + '</div><div class="text-[11px] tabular text-white/60 mt-1">' + (isRec ? 'EXACT.' : 'TÉC.') + ' ' + it.sum.accAvg.toFixed(2) + ' · PRES. ' + it.sum.presAvg.toFixed(2) + '</div></div>'
+                : '<div class="my-auto text-sm text-white/35 italic">Pendiente</div>') +
+            '</div>';
+          }).join('');
+
+          const rest = ranked.slice(3);
+          document.getElementById('tv-rest-ranking-wrap').classList.toggle('hidden', rest.length === 0);
+          document.getElementById('tv-rest-ranking').innerHTML = rest.map((it, i) =>
+            '<div class="px-5 py-3 flex items-center justify-between gap-4">' +
+              '<div class="flex items-center gap-4 min-w-0"><span class="w-8 tabular text-lg font-extrabold text-white/50">' + (i + 4) + '.º</span><span class="px-2 py-0.5 rounded bg-white/10 tabular text-xs font-extrabold text-white">' + it.rec.code + '</span><span class="font-bold text-base text-white truncate">' + it.rec.name + '</span></div>' +
+              '<span class="tabular text-xl font-bold text-white shrink-0">' + (it.sum.dsq ? 'DSQ' : it.sum.finalScore.toFixed(2)) + '</span>' +
+            '</div>'
+          ).join('');
+          return;
+        }
+
+        const calc = computeLiveWT();
+        const showLive = cfg.showLiveTV || calc.allSubmitted;
+        document.getElementById('tv-hdr-b1').textContent = isRec ? 'EXACT.' : 'TÉC.';
+
+        let jHtml = '';
+        for (let i = 1; i <= cfg.numJudges; i++) {
+          const j = area.currentJudges[i] || defaultJudge(i);
+          const s = calc.scores[i - 1];
+          const aDrop = (i - 1) === calc.dAccMin ? 'MIN' : (i - 1) === calc.dAccMax ? 'MAX' : '';
+          const pDrop = (i - 1) === calc.dPresMin ? 'MIN' : (i - 1) === calc.dPresMax ? 'MAX' : '';
+
+          const kA = 'j' + i + '_a', kP = 'j' + i + '_p';
+          const fA = prevScoresMap[kA] !== undefined && prevScoresMap[kA] !== s.acc ? 'score-flash' : '';
+          const fP = prevScoresMap[kP] !== undefined && prevScoresMap[kP] !== s.pres ? 'score-flash' : '';
+          prevScoresMap[kA] = s.acc; prevScoresMap[kP] = s.pres;
+
+          jHtml += '<div class="flex items-center gap-2">' +
+            '<div class="flex-1 bg-white/95 text-obsidian rounded-lg px-3 py-2 sm:py-2.5 flex items-center justify-between font-extrabold text-sm sm:text-base tabular">' +
+              '<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ' + (j.submitted ? 'bg-pine' : 'bg-bronze') + '"></span><span>J' + i + '</span></div>' +
+              '<span class="text-[10px] font-bold uppercase ' + (j.submitted ? 'text-pine' : 'text-muted') + '">' + (j.submitted ? 'LISTO' : 'EN VIVO') + '</span>' +
+            '</div>' +
+            '<div class="' + fA + ' w-[74px] sm:w-[92px] bg-bronze border border-white/20 rounded-lg py-2 sm:py-2.5 text-center font-bold tabular text-xl sm:text-2xl text-white ' + (aDrop ? 'opacity-40 line-through' : '') + '">' +
+              (showLive ? s.acc.toFixed(1) : '—') + (aDrop ? '<span class="block text-[9px] leading-none font-extrabold">' + aDrop + '</span>' : '') +
+            '</div>' +
+            '<div class="' + fP + ' w-[74px] sm:w-[92px] bg-obscard border border-white/25 rounded-lg py-2 sm:py-2.5 text-center font-bold tabular text-xl sm:text-2xl text-white ' + (pDrop ? 'opacity-40 line-through' : '') + '">' +
+              (showLive ? s.pres.toFixed(1) : '—') + (pDrop ? '<span class="block text-[9px] leading-none font-extrabold">' + pDrop + '</span>' : '') +
+            '</div>' +
+          '</div>';
+        }
+        document.getElementById('tv-judges-matrix').innerHTML = jHtml;
+
+        const comp = getActiveCompetitor();
+        const totalInCat = cat ? cat.competitors.length : 0;
+        const compIdx = (cat && comp) ? cat.competitors.findIndex((c) => c.id === comp.id) + 1 : 0;
+        document.getElementById('tv-turn-badge').textContent = 'TURNO ' + compIdx + ' / ' + totalInCat;
+        document.getElementById('tv-p-badge').textContent = (cat && cat.poomsaeCount === 2) ? 'POOMSAE ' + area.activePoomsaeNum + ' DE 2' : 'POOMSAE ÚNICO';
+        document.getElementById('tv-comp-code').textContent = comp ? comp.code : '---';
+        document.getElementById('tv-comp-name').textContent = comp ? comp.name : 'Esperando competidor';
+        document.getElementById('tv-comp-club').textContent = comp ? comp.club : '';
+
+        const penEl = document.getElementById('tv-pen-badge');
+        if (calc.dsq) { penEl.textContent = 'DESCALIFICADO (2 KYEONG-GO)'; penEl.classList.remove('hidden'); }
+        else if (calc.penTotal > 0) { penEl.textContent = 'PENALIZACIÓN -' + calc.penTotal.toFixed(2); penEl.classList.remove('hidden'); }
+        else { penEl.classList.add('hidden'); }
+
+        document.getElementById('tv-avg-label').textContent = calc.dsq ? 'DESCALIFICADO' : (calc.allSubmitted ? 'PROMEDIO FINAL' : 'PROMEDIO EN VIVO');
+        document.getElementById('tv-avg-value').textContent = calc.dsq ? 'DSQ' : (showLive ? calc.finalScore.toFixed(2) : '—');
+        document.getElementById('tv-avg-breakdown').textContent = showLive ? (isRec ? 'EXACT. ' : 'TÉC. ') + calc.accAvg.toFixed(2) + '  |  PRES. ' + calc.presAvg.toFixed(2) : 'Evaluando...';
+
+        const p1p2El = document.getElementById('tv-p1p2-strip');
+        if (cat && cat.poomsaeCount === 2 && comp && comp.p1) {
+          p1p2El.textContent = 'P1: ' + comp.p1.finalScore.toFixed(2) + '  ·  COMBINADO: ' + ((comp.p1.finalScore + calc.finalScore) / 2).toFixed(2);
+          p1p2El.classList.remove('hidden');
+        } else {
+          p1p2El.classList.add('hidden');
+        }
+
+        const proj = getLiveProjection(calc);
+        document.getElementById('tv-live-projection').textContent = proj.text;
+        const miniColors = ['border-gold/60 text-gold', 'border-silver/50 text-silver', 'border-medalBronze/60 text-medalBronze'];
+        const miniLabels = ['1.º ORO', '2.º PLATA', '3.º BRONCE'];
+        document.getElementById('tv-top3-mini').innerHTML = [0, 1, 2].map((i) => {
+          const it = ranked[i];
+          return '<div class="rounded-xl bg-obsidian/80 border ' + miniColors[i] + ' px-3 py-2 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0"><div class="text-[10px] font-extrabold tracking-wider">' + miniLabels[i] + '</div><div class="text-xs font-bold text-white truncate">' + (it ? it.rec.code + ' · ' + it.rec.name : '—') + '</div></div>' +
+            '<div class="tabular text-lg font-extrabold text-white shrink-0">' + (it ? (it.sum.dsq ? 'DSQ' : it.sum.finalScore.toFixed(2)) : '—') + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // =======================================================================
+      // DELEGACIÓN DE EVENTOS GLOBAL
+      // =======================================================================
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const act = el.getAttribute('data-action');
+
+        switch (act) {
+          case 'generate-code': {
+            document.getElementById('lobby-area-input').value = 'AREA-' + Math.floor(100 + Math.random() * 899);
+            break;
+          }
+          case 'select-role': { role = el.getAttribute('data-role') || 'operator'; renderLobby(); break; }
+          case 'pick-lobby-judge': { judgeNum = Number(el.getAttribute('data-val')) || 1; renderLobby(); break; }
+          case 'open-saved-area': {
+            document.getElementById('lobby-area-input').value = el.getAttribute('data-code') || '';
+            role = 'operator';
+            enterArea();
+            break;
+          }
+          case 'delete-saved-area': {
+            const c = el.getAttribute('data-code');
+            try {
+              localStorage.removeItem(getStorageKey(c));
+              const next = readAreaIndex().filter((x) => normalizeCode(x.code) !== normalizeCode(c));
+              localStorage.setItem(INDEX_KEY, JSON.stringify(next));
+            } catch (err) {}
+            renderLobby();
+            toast('Área ' + c + ' eliminada');
+            break;
+          }
+          case 'enter-area': { enterArea(); break; }
+          case 'leave-area': { leaveArea(); break; }
+          case 'op-tab': { switchOpTab(el.getAttribute('data-tab') || 'control'); break; }
+          case 'test-ping': {
+            pingAckCount = 0;
+            connectedPeers.forEach((p) => { if (p.conn && p.conn.open) try { p.conn.send({ type: 'TEST_PING' }); } catch (err) {} });
+            try { if (bc) bc.postMessage({ type: 'TEST_PING' }); } catch (err) {}
+            toast('Enviando pulso de prueba...');
+            setTimeout(() => toast('Respondieron ' + pingAckCount + ' dispositivos remotos'), 1000);
+            break;
+          }
+
+          // CSV Modal
+          case 'open-csv-modal': { document.getElementById('csv-modal').classList.remove('modal-hidden'); break; }
+          case 'close-csv-modal': { document.getElementById('csv-modal').classList.add('modal-hidden'); break; }
+          case 'confirm-csv-import': { confirmCSVImport(); break; }
+
+          // Vaciar Área Modal
+          case 'open-clear-area': { document.getElementById('clear-area-modal').classList.remove('modal-hidden'); break; }
+          case 'close-clear-area': { document.getElementById('clear-area-modal').classList.add('modal-hidden'); break; }
+          case 'confirm-clear-area': {
+            area = createEmptyAreaState();
+            document.getElementById('clear-area-modal').classList.add('modal-hidden');
+            sync();
+            toast('Área vaciada por completo');
+            break;
+          }
+
+          // Categorías y Competidores
+          case 'activate-category': { activateCategory(el.getAttribute('data-id'), true); switchOpTab('control'); break; }
+          case 'delete-category': {
+            const id = el.getAttribute('data-id');
+            area.categories = area.categories.filter((c) => c.id !== id);
+            if (area.activeCategoryId === id) {
+              if (area.categories.length) activateCategory(area.categories[0].id, false);
+              else { area.activeCategoryId = null; area.activeCompetitorId = null; }
+            }
+            sync();
+            toast('Categoría eliminada');
+            break;
+          }
+          case 'move-comp': {
+            const cat = getActiveCategory();
+            if (!cat) return;
+            const id = el.getAttribute('data-id');
+            const dir = Number(el.getAttribute('data-dir')) || 0;
+            const idx = cat.competitors.findIndex((c) => c.id === id);
+            const target = idx + dir;
+            if (idx >= 0 && target >= 0 && target < cat.competitors.length) {
+              const tmp = cat.competitors[idx];
+              cat.competitors[idx] = cat.competitors[target];
+              cat.competitors[target] = tmp;
+              sync();
+            }
+            break;
+          }
+          case 'delete-comp': {
+            const cat = getActiveCategory();
+            if (!cat) return;
+            const id = el.getAttribute('data-id');
+            cat.competitors = cat.competitors.filter((c) => c.id !== id);
+            if (area.activeCompetitorId === id) {
+              area.activeCompetitorId = cat.competitors[0] ? cat.competitors[0].id : null;
+            }
+            sync();
+            toast('Competidor eliminado');
+            break;
+          }
+
+          // Configuración
+          case 'set-area-config': {
+            const k = el.getAttribute('data-key');
+            let v = el.getAttribute('data-val');
+            if (k === 'numJudges') v = Number(v);
+            area.config[k] = v;
+            sync();
+            break;
+          }
+          case 'set-cat-config': {
+            const cat = getActiveCategory();
+            if (!cat) return;
+            const k = el.getAttribute('data-key');
+            let v = el.getAttribute('data-val');
+            if (k === 'poomsaeCount') v = Number(v);
+            cat[k] = v;
+            if (k === 'mode' && v === 'freestyle') { cat.poomsae1 = 'FREESTYLE'; cat.poomsae2 = ''; cat.poomsaeCount = 1; }
+            if (k === 'poomsaeCount' && v === 1) area.activePoomsaeNum = 1;
+            sync();
+            break;
+          }
+          case 'set-tv-view': { area.tvView = el.getAttribute('data-val') || 'tatami'; sync(); break; }
+          case 'toggle-tv-view-local': {
+            area.tvView = area.tvView === 'tatami' ? 'podium' : 'tatami';
+            if (role === 'operator') sync();
+            else renderPublicTV();
+            break;
+          }
+          case 'show-podium-tv': { area.tvView = 'podium'; sync(); switchOpTab('tv'); break; }
+          case 'toggle-sound': {
+            soundEnabled = !soundEnabled;
+            document.getElementById('lbl-sound').textContent = soundEnabled ? 'Timbre: Sí' : 'Timbre: No';
+            if (soundEnabled) playBell();
+            break;
+          }
+          case 'open-qr': { openQRModal(); break; }
+          case 'close-qr': { document.getElementById('qr-modal').classList.add('modal-hidden'); break; }
+          case 'copy-link': { copyText(buildShareURL(), 'Enlace copiado para WhatsApp'); break; }
+          case 'copy-code': { copyText(areaCode, 'Código ' + areaCode + ' copiado'); break; }
+          case 'open-help': { document.getElementById('judge-help-modal').classList.remove('modal-hidden'); break; }
+          case 'close-help': { document.getElementById('judge-help-modal').classList.add('modal-hidden'); break; }
+          case 'open-judge-hist': {
+            const sess = readJudgeSession();
+            const list = sess.history || [];
+            document.getElementById('judge-hist-list').innerHTML = list.length
+              ? list.map((h) => '<div class="py-2.5 flex justify-between items-center"><div><div class="font-bold text-ink">' + h.comp + '</div><div class="text-[11px] text-muted">' + h.time + ' · ' + h.poomsae + '</div></div><div class="tabular font-extrabold text-ink">' + h.acc.toFixed(1) + ' + ' + h.pres.toFixed(1) + ' = ' + (h.acc + h.pres).toFixed(1) + '</div></div>').join('')
+              : '<div class="py-6 text-center text-muted">Aún no has enviado puntuaciones en este dispositivo.</div>';
+            document.getElementById('judge-hist-modal').classList.remove('modal-hidden');
+            break;
+          }
+          case 'close-judge-hist': { document.getElementById('judge-hist-modal').classList.add('modal-hidden'); break; }
+          case 'view-acta': { openActaModal(el.getAttribute('data-id')); break; }
+          case 'close-acta': { document.getElementById('acta-modal').classList.add('modal-hidden'); break; }
+          case 'delete-history': {
+            const id = el.getAttribute('data-id');
+            area.history = (area.history || []).filter((h) => h.id !== id);
+            sync();
+            toast('Registro eliminado');
+            break;
+          }
+          case 'set-pnum': { area.activePoomsaeNum = Number(el.getAttribute('data-val')) || 1; sync(); break; }
+          case 'draw-poomsae': {
+            const cat = getActiveCategory();
+            if (!cat) return;
+            const pool = cat.mode === 'freestyle' ? ['FREESTYLE'] : POOMSAES.filter((p) => p !== 'FREESTYLE');
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            if (area.activePoomsaeNum === 2 && cat.poomsaeCount === 2) cat.poomsae2 = picked;
+            else cat.poomsae1 = picked;
+            sync();
+            toast('Poomsae sorteado: ' + picked);
+            break;
+          }
+          case 'next-pending': { selectNextPending(); break; }
+          case 'select-comp': { selectCompetitor(el.getAttribute('data-id')); break; }
+          case 'toggle-exec-timer': {
+            const t = area.timers;
+            if (t.execRunning) { t.execElapsedMs = getExecMs(); t.execRunning = false; t.execStartTs = null; }
+            else { t.execRunning = true; t.execStartTs = Date.now(); lastBeepKey = ''; }
+            sync();
+            break;
+          }
+          case 'reset-exec-timer': {
+            area.timers.execRunning = false; area.timers.execElapsedMs = 0; area.timers.execStartTs = null; lastBeepKey = '';
+            sync();
+            break;
+          }
+          case 'toggle-rest-timer': {
+            const t = area.timers;
+            if (t.restRunning) { t.restRemainingMs = getRestMs(); t.restRunning = false; t.restEndTs = null; }
+            else { if ((t.restRemainingMs != null ? t.restRemainingMs : 30000) <= 0) t.restRemainingMs = 30000; t.restRunning = true; t.restEndTs = Date.now() + t.restRemainingMs; }
+            sync();
+            break;
+          }
+          case 'reset-rest-timer': {
+            area.timers.restRunning = false; area.timers.restRemainingMs = 30000; area.timers.restEndTs = null;
+            sync();
+            break;
+          }
+          case 'toggle-penalty': { area.currentPenalties[el.getAttribute('data-key')] = !area.currentPenalties[el.getAttribute('data-key')]; sync(); break; }
+          case 'set-kg': {
+            const v = Number(el.getAttribute('data-val')) || 0;
+            area.currentPenalties.kyeongGo = v;
+            sync();
+            if (v === 2) toast('Descalificado (2 Kyeong-go)', 'red');
+            break;
+          }
+          case 'toggle-live-tv': { area.config.showLiveTV = !area.config.showLiveTV; sync(); break; }
+          case 'save-poomsae': { saveCurrentPoomsae(false); break; }
+          case 'save-and-next': { saveCurrentPoomsae(true); break; }
+          case 'reset-round': {
+            area.currentJudges = createEmptyJudges();
+            area.currentPenalties = { time: false, boundary: false, kyeongGo: 0 };
+            area.timers.execRunning = false; area.timers.execElapsedMs = 0; area.timers.execStartTs = null;
+            judgeStep = 1;
+            sync();
+            toast('Notas del turno limpiadas');
+            break;
+          }
+          case 'unlock-judge': {
+            const n = Number(el.getAttribute('data-val'));
+            if (area.currentJudges[n]) { area.currentJudges[n].submitted = false; sync(); toast('Juez J' + n + ' desbloqueado'); }
+            break;
+          }
+          case 'export-csv-active': { exportCSV(true); break; }
+          case 'export-csv-all': { exportCSV(false); break; }
+          case 'export-json': { exportJSON(); break; }
+
+          // Mando de Juez
+          case 'judge-acc': {
+            const j = area.currentJudges[judgeNum];
+            if (!j || j.submitted) return;
+            const delta = Number(el.getAttribute('data-delta')) || 0;
+            haptic(Math.abs(delta) >= 0.3 ? 40 : 20);
+            if (!Array.isArray(j.accHistory)) j.accHistory = [];
+            j.accHistory.push(j.accuracy);
+            j.accuracy = Math.max(0, Math.min(4.0, Number(((j.accuracy != null ? j.accuracy : 4.0) + delta).toFixed(1))));
+            const big = document.getElementById('jpad-acc-big');
+            if (big) {
+              big.textContent = j.accuracy.toFixed(1);
+              big.classList.remove('score-flash');
+              void big.offsetWidth;
+              big.classList.add('score-flash');
+            }
+            emitJudgeLive(true);
+            break;
+          }
+          case 'judge-acc-undo': {
+            const j = area.currentJudges[judgeNum];
+            if (!j || j.submitted || !Array.isArray(j.accHistory) || !j.accHistory.length) return;
+            haptic(15);
+            j.accuracy = j.accHistory.pop();
+            const big = document.getElementById('jpad-acc-big');
+            if (big) big.textContent = j.accuracy.toFixed(1);
+            emitJudgeLive(true);
+            break;
+          }
+          case 'judge-go-step': {
+            haptic(20);
+            judgeStep = Number(el.getAttribute('data-step')) || 1;
+            renderAll();
+            break;
+          }
+          case 'judge-step-slider': {
+            const j = area.currentJudges[judgeNum];
+            if (!j || j.submitted) return;
+            const field = el.getAttribute('data-field');
+            const idx = Number(el.getAttribute('data-idx'));
+            const maxVal = Number(el.getAttribute('data-max'));
+            const delta = Number(el.getAttribute('data-delta'));
+            const next = Math.max(0, Math.min(maxVal, Number((j[field][idx] + delta).toFixed(1))));
+            j[field][idx] = next;
+            haptic(15);
+            const inp = document.querySelector('input[data-slider-field="' + field + '"][data-slider-idx="' + idx + '"]');
+            if (inp) inp.value = next.toFixed(1);
+            const pill = document.querySelector('[data-slider-val="' + field + '-' + idx + '"]');
+            if (pill) pill.textContent = next.toFixed(1);
+            const sum = j[field].reduce((a, b) => a + b, 0);
+            const sumEl = document.getElementById('jpad-big-sum');
+            if (sumEl) sumEl.textContent = sum.toFixed(1);
+            const projEl = document.getElementById('jpad-total-proj');
+            if (projEl) {
+              const cat = getActiveCategory();
+              const bl = getJudgeBlocks(j, cat ? cat.mode : 'recognized');
+              projEl.textContent = (cat && cat.mode === 'freestyle' ? 'Técnica ' : 'Exactitud ') + bl.acc.toFixed(1) + ' + Presentación ' + bl.pres.toFixed(1) + ' = ' + (bl.acc + bl.pres).toFixed(1);
+            }
+            emitJudgeLive(true);
+            break;
+          }
+          case 'judge-submit': {
+            const j = area.currentJudges[judgeNum];
+            if (!j) return;
+            haptic(60);
+            j.submitted = true;
+            const cat = getActiveCategory();
+            const comp = getActiveCompetitor();
+            const blocks = getJudgeBlocks(j, cat ? cat.mode : 'recognized');
+            saveJudgeSession({
+              comp: comp ? comp.code + ' · ' + comp.name : 'Competidor',
+              poomsae: getCurrentPoomsaeName(),
+              acc: blocks.acc,
+              pres: blocks.pres,
+              time: new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })
+            });
+            emitJudgeLive(true);
+            renderAll();
+            toast('Puntuación final de J' + judgeNum + ' enviada');
+            break;
+          }
+          case 'fullscreen-judge': {
+            try {
+              const target = document.getElementById('view-judge');
+              if (!document.fullscreenElement) target.requestFullscreen();
+              else document.exitFullscreen();
+            } catch (err) {}
+            break;
+          }
+          case 'fullscreen-tv': {
+            try {
+              const target = document.getElementById('view-public');
+              if (!document.fullscreenElement) target.requestFullscreen();
+              else document.exitFullscreen();
+            } catch (err) {}
+            break;
+          }
+        }
+      });
+
+      // Delegación de INPUT
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.matches('input[data-slider-field]')) {
+          const j = area.currentJudges[judgeNum];
+          if (!j || j.submitted) return;
+          const field = t.getAttribute('data-slider-field');
+          const idx = Number(t.getAttribute('data-slider-idx'));
+          const val = Number(Number(t.value).toFixed(1));
+          j[field][idx] = val;
+          const pill = document.querySelector('[data-slider-val="' + field + '-' + idx + '"]');
+          if (pill) pill.textContent = val.toFixed(1);
+          const sumEl = document.getElementById('jpad-big-sum');
+          if (sumEl) sumEl.textContent = j[field].reduce((a, b) => a + b, 0).toFixed(1);
+          const projEl = document.getElementById('jpad-total-proj');
+          if (projEl) {
+            const cat = getActiveCategory();
+            const bl = getJudgeBlocks(j, cat ? cat.mode : 'recognized');
+            projEl.textContent = (cat && cat.mode === 'freestyle' ? 'Técnica ' : 'Exactitud ') + bl.acc.toFixed(1) + ' + Presentación ' + bl.pres.toFixed(1) + ' = ' + (bl.acc + bl.pres).toFixed(1);
+          }
+          emitJudgeLive(false);
+        } else if (t.matches('input[data-input-area]')) {
+          area.config[t.getAttribute('data-input-area')] = t.value;
+          saveLocal();
+          broadcastState();
+        } else if (t.matches('input[data-input-cat]')) {
+          const cat = getActiveCategory();
+          if (!cat) return;
+          cat[t.getAttribute('data-input-cat')] = t.value.toUpperCase();
+          saveLocal();
+          broadcastState();
+          renderCategoryQuickBar();
+        } else if (t.id === 'csv-paste-area') {
+          processCSVInput(t.value);
+        }
+      });
+
+      // Delegación de CHANGE
+      document.addEventListener('change', (e) => {
+        const t = e.target;
+        if (t.matches('select[data-change-active-cat]')) {
+          if (t.value) activateCategory(t.value, true);
+        } else if (t.matches('select[data-change-filter="rankCat"]')) {
+          rankCatFilter = t.value;
+          renderRankingTab();
+        } else if (t.matches('select[data-csv-map]')) {
+          csvMap[t.getAttribute('data-csv-map')] = Number(t.value);
+          buildPreviewFromCSV();
+        } else if (t.id === 'inp-csv-file' && t.files && t.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const txt = ev.target.result || '';
+            document.getElementById('csv-paste-area').value = txt;
+            processCSVInput(txt);
+          };
+          reader.readAsText(t.files[0], 'UTF-8');
+          t.value = '';
+        } else if (t.id === 'inp-import-json' && t.files && t.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (imported && imported.config && Array.isArray(imported.categories)) {
+                area = imported;
+                sync();
+                toast('Respaldo restaurado (' + area.categories.length + ' categorías)');
+              } else {
+                toast('Archivo JSON no válido', 'red');
+              }
+            } catch (err) { toast('Error al leer el archivo', 'red'); }
+          };
+          reader.readAsText(t.files[0]);
+          t.value = '';
+        }
+      });
+
+      // Drag & drop CSV
+      document.addEventListener('dragover', (e) => {
+        if (e.target.closest('#csv-dropzone')) e.preventDefault();
+      });
+      document.addEventListener('drop', (e) => {
+        if (e.target.closest('#csv-dropzone')) {
+          e.preventDefault();
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const txt = ev.target.result || '';
+            document.getElementById('csv-paste-area').value = txt;
+            processCSVInput(txt);
+          };
+          reader.readAsText(f, 'UTF-8');
+        }
+      });
+
+      // Delegación de SUBMIT
+      document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'form-add-comp') {
+          e.preventDefault();
+          const cat = getActiveCategory();
+          if (!cat) return;
+          const name = document.getElementById('add-name').value.trim();
+          const club = document.getElementById('add-club').value.trim();
+          const rawCode = document.getElementById('add-code').value.trim().toUpperCase();
+          if (!name) return;
+          const comp = {
+            id: 'c_' + Date.now(),
+            code: rawCode || makeSigla(club, name),
+            name,
+            club,
+            status: 'pending',
+            p1: null,
+            p2: null
+          };
+          cat.competitors.push(comp);
+          if (!area.activeCompetitorId) area.activeCompetitorId = comp.id;
+          document.getElementById('add-code').value = '';
+          document.getElementById('add-name').value = '';
+          document.getElementById('add-club').value = '';
+          sync();
+          toast(name + ' agregado');
+        } else if (e.target && e.target.id === 'form-add-category') {
+          e.preventDefault();
+          const name = document.getElementById('new-cat-name').value.trim().toUpperCase();
+          const mode = document.getElementById('new-cat-mode').value;
+          const p1 = document.getElementById('new-cat-p1').value.trim().toUpperCase() || (mode === 'freestyle' ? 'FREESTYLE' : '');
+          const p2 = document.getElementById('new-cat-p2').value.trim().toUpperCase();
+          if (!name) return;
+          const newCat = {
+            id: 'cat_' + Date.now(),
+            name,
+            mode,
+            poomsae1: p1,
+            poomsae2: mode === 'freestyle' ? '' : p2,
+            poomsaeCount: (mode === 'freestyle' || !p2) ? 1 : 2,
+            competitors: []
+          };
+          area.categories.push(newCat);
+          document.getElementById('new-cat-name').value = '';
+          document.getElementById('new-cat-p1').value = '';
+          document.getElementById('new-cat-p2').value = '';
+          activateCategory(newCat.id, true);
+        }
+      });
+
+      // =======================================================================
+      // INICIO
+      // =======================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        const dl = document.getElementById('poomsae-datalist');
+        if (dl) dl.innerHTML = POOMSAES.map((p) => '<option value="' + p + '"></option>').join('');
+
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlArea = params.get('area');
+          if (urlArea) {
+            document.getElementById('lobby-area-input').value = urlArea.toUpperCase();
+            document.getElementById('lobby-url-hint').classList.remove('hidden');
+            role = 'judge';
+          }
+        } catch (e) {}
+        renderLobby();
+      });
+    })();
+  </script>
+</body>
+</html>
